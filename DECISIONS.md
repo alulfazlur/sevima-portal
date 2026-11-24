@@ -13,29 +13,29 @@ tagihan "mencerminkan kondisi pembayaran sebenarnya" dan semua notifikasi dicata
 
 **Opsi**
 1. Cek "sudah diproses?" dengan `SELECT` lalu `UPDATE` di aplikasi. Rawan balapan: dua request paralel sama-sama lolos.
-2. Satu `UNIQUE(institusi_id, event_id)` di semua baris audit. Sederhana, tetapi event ber-signature palsu
+2. Satu `UNIQUE(institution_id, event_id)` di semua baris audit. Sederhana, tetapi event ber-signature palsu
    bisa "memakai" `event_id` lebih dulu dan memblokir event sah yang datang kemudian.
 3. Kunci idempotensi di database (`event_key` unik) yang **hanya diisi pada pengiriman pertama yang
    signature-nya valid**, transaksi per event, dan baris tagihan dikunci `FOR UPDATE`.
 
 **Keputusan**
 Opsi 3. Alurnya: verifikasi HMAC dari raw body dengan secret institusi (constant-time) → dalam satu transaksi
-`INSERT ... ON CONFLICT DO NOTHING` ke `webhook_events.event_key` → bila konflik, catat sebagai `duplikat` dan
+`INSERT ... ON CONFLICT DO NOTHING` ke `webhook_events.event_key` → bila konflik, catat sebagai `duplicate` dan
 balas 200 → bila tidak, kunci tagihan lalu terapkan transisi.
 Aturan transisi (`decideTransition`, fungsi murni yang diuji):
 
 | Status sekarang | `payment.success` | `payment.expired` |
 |---|---|---|
-| `belum_bayar` | `lunas` | `kedaluwarsa` |
-| `kedaluwarsa` | `lunas` (pembayaran terlambat; uang sudah masuk) | diabaikan |
-| `lunas` | diabaikan | diabaikan (lunas final) |
+| `unpaid` | `paid` | `expired` |
+| `expired` | `paid` (pembayaran terlambat; uang sudah masuk) | diabaikan |
+| `paid` | diabaikan | diabaikan (paid final) |
 
-Jumlah tidak cocok → hasil `anomali`, status tidak diubah. Nomor tagihan tak dikenal → 200 + dicatat `diabaikan`.
+Jumlah tidak cocok → hasil `anomaly`, status tidak diubah. Nomor tagihan tak dikenal → 200 + dicatat `ignored`.
 Signature salah dan institusi tak dikenal → respons **sama** (401), agar kode institusi tidak bisa ditebak.
 
 **Konsekuensi**
 - Hasil akhir tidak bergantung urutan atau kecepatan event: `success` selalu menang atas `expired`.
-- Tagihan tidak pernah "mundur" dari `lunas`.
+- Tagihan tidak pernah "mundur" dari `paid`.
 - Semua notifikasi (sah, duplikat, ditolak, bukan JSON) tercatat dengan raw body untuk audit.
 - Tidak ada pemeriksaan timestamp/replay-window: replay event lama aman karena idempotensi, tetapi event
   baru yang tertahan lalu dikirim jauh kemudian tetap diterima. Dicatat sebagai batasan.
@@ -54,33 +54,33 @@ bersamaan, dan satu mahasiswa bisa mengklik dua kali.
 1. `SELECT count(*)` peserta lalu `INSERT` bila masih muat. Balapan klasik: banyak request melihat "masih muat".
 2. `SELECT ... FOR UPDATE` pada baris kelas lalu cek di aplikasi. Benar, tetapi menahan kunci lebih lama dan
    logikanya tersebar.
-3. Kolom `terisi` yang dinaikkan dengan `UPDATE kelas SET terisi = terisi + 1 WHERE id = ? AND terisi < kuota`
-   dalam transaksi yang sama dengan `INSERT krs_item`, ditambah `CHECK (terisi <= kuota)`.
+3. Kolom `enrolled_count` yang dinaikkan dengan `UPDATE classes SET enrolled_count = enrolled_count + 1 WHERE id = ? AND enrolled_count < quota`
+   dalam transaksi yang sama dengan `INSERT enrollment_items`, ditambah `CHECK (enrolled_count <= quota)`.
 
 **Keputusan**
 Opsi 3. Jumlah baris terpengaruh = 0 berarti penuh; melempar galat membatalkan seluruh transaksi
-(termasuk `krs_item` yang sudah ditambahkan). `UNIQUE(mahasiswa_id, kelas_id)` + `ON CONFLICT DO NOTHING`
-menangani klik ganda tanpa membuat transaksi ter-abort. Pembatalan menurunkan `terisi` di transaksi yang sama.
+(termasuk `enrollment_items` yang sudah ditambahkan). `UNIQUE(student_id, class_id)` + `ON CONFLICT DO NOTHING`
+menangani klik ganda tanpa membuat transaksi ter-abort. Pembatalan menurunkan `enrolled_count` di transaksi yang sama.
 `CHECK` constraint adalah jaring pengaman terakhir bila ada kode lain yang salah menulis.
 
 **Konsekuensi**
-- Terbukti oleh test paralel: 25 mahasiswa berebut 5 kursi → tepat 5 berhasil, `terisi` = jumlah baris riil.
-- `terisi` adalah data turunan yang harus dijaga; hanya service KRS yang boleh mengubahnya
-  (dicatat di CLAUDE.md). Admin tidak bisa menurunkan kuota di bawah `terisi`.
+- Terbukti oleh test paralel: 25 mahasiswa berebut 5 kursi → tepat 5 berhasil, `enrolled_count` = jumlah baris riil.
+- `enrolled_count` adalah data turunan yang harus dijaga; hanya service KRS yang boleh mengubahnya
+  (dicatat di CLAUDE.md). Admin tidak bisa menurunkan kuota di bawah `enrolled_count`.
 - Tidak ada waitlist (di luar cakupan): yang kalah balapan langsung ditolak dengan pesan "kuota penuh".
 
 ---
 
-## 3. Isolasi multi-institusi: `institusi_id` + FK komposit + Row-Level Security + konteks wajib di service
+## 3. Isolasi multi-institusi: `institution_id` + FK komposit + Row-Level Security + konteks wajib di service
 
 **Konteks**
 Banyak kampus dalam satu database. Kebocoran data antar-kampus adalah risiko terbesar, dan paling mudah
 terjadi lewat satu query yang lupa filter. Nomor tagihan harus unik per institusi saja.
 
 **Opsi**
-1. Filter `institusi_id` secara manual di setiap query tanpa jaring pengaman.
+1. Filter `institution_id` secara manual di setiap query tanpa jaring pengaman.
 2. Schema/database per kampus. Isolasi kuat, tetapi migrasi dan koneksi berlipat, dan soal menyebut satu database.
-3. `institusi_id` di semua tabel; relasi lewat **FK komposit** `(institusi_id, id)`; semua service menerima
+3. `institution_id` di semua tabel; relasi lewat **FK komposit** `(institution_id, id)`; semua service menerima
    `Ctx` yang berasal dari sesi (bukan input); API mitra menurunkan institusi dari API key.
 4. Opsi 3 **ditambah Row-Level Security Postgres**: aplikasi berjalan sebagai peran non-superuser, dan Postgres
    sendiri menyaring baris berdasarkan konteks tenant per transaksi.
@@ -88,12 +88,12 @@ terjadi lewat satu query yang lupa filter. Nomor tagihan harus unik per institus
 **Keputusan**
 Opsi 4 (opsi 3 sudah ada lebih dulu, RLS ditambahkan sebagai lapisan ketiga).
 - **FK komposit**: baris A secara fisik tidak bisa menunjuk baris B.
-- **Konteks di kode**: query tetap memfilter `institusi_id` dari `Ctx`; ID milik institusi lain menghasilkan 404
+- **Konteks di kode**: query tetap memfilter `institution_id` dari `Ctx`; ID milik institusi lain menghasilkan 404
   (bukan 403, agar keberadaan data tidak bocor).
 - **RLS** (`drizzle/0001_rls.sql`): peran `portal_app` (bukan superuser, tanpa `BYPASSRLS`, bukan pemilik tabel,
   hak akses minimal per tabel) dipakai aplikasi. Setiap transaksi memulai dengan
-  `set_config('app.institusi_id', <uuid>, true)` lewat `withTenant()` (`src/db/tenant.ts`). Kebijakan
-  `institusi_id = app_current_institusi()` berlaku pada `USING` dan `WITH CHECK`, dengan `FORCE ROW LEVEL SECURITY`.
+  `set_config('app.institution_id', <uuid>, true)` lewat `withTenant()` (`src/db/tenant.ts`). Kebijakan
+  `institution_id = app_current_institution()` berlaku pada `USING` dan `WITH CHECK`, dengan `FORCE ROW LEVEL SECURITY`.
   Tanpa konteks, hasilnya NULL sehingga tidak ada baris yang terlihat atau tertulis (**fail-closed**).
 - **Pencarian sebelum tenant diketahui** (login, sesi, webhook, API key, cek email global) tidak membuka tabel,
   melainkan lewat lima fungsi `SECURITY DEFINER` yang sempit dan hanya mengembalikan kolom yang diperlukan.
@@ -114,7 +114,7 @@ Opsi 4 (opsi 3 sudah ada lebih dulu, RLS ditambahkan sebagai lapisan ketiga).
   `password_hash` (dibutuhkan untuk login), dan cek email global memberi tahu bahwa suatu email sudah dipakai di
   institusi lain (pengecekan itu sudah ada sejak awal karena `users.email` unik global).
 - Fungsi definer berjalan sebagai pemilik, jadi pemilik harus superuser atau `BYPASSRLS` (kasus `postgres` di Compose).
-- Secret HMAC disimpan di tabel `institusi` (perlu dibaca untuk menghitung HMAC, jadi tidak bisa di-hash). RLS
+- Secret HMAC disimpan di tabel `institutions` (perlu dibaca untuk menghitung HMAC, jadi tidak bisa di-hash). RLS
   mencegah institusi lain membacanya, tetapi enkripsi kolom (AES-GCM dengan kunci dari env) tetap perbaikan berikutnya.
 
 ---
@@ -155,5 +155,5 @@ sungguhan memang di luar cakupan soal.
   (bukan bcrypt) karena key bukan kata sandi buatan manusia dan dicek di setiap request.
 - **Kata sandi sementara hasil import**: acak 72-bit, di-hash bcrypt cost 8 (cukup untuk entropi setinggi itu,
   dan menjaga waktu import 500 baris tetap singkat), ditampilkan sekali untuk diunduh.
-- **Pembayaran ulang** diizinkan untuk tagihan `kedaluwarsa` (membuat charge baru); webhook mencocokkan nomor
+- **Pembayaran ulang** diizinkan untuk tagihan `expired` (membuat charge baru); webhook mencocokkan nomor
   tagihan, bukan referensi charge.
