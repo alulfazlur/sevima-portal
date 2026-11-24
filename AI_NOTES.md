@@ -31,7 +31,11 @@ AI coding assistant (Claude Code) menjadi pengeksekusi; keputusan arah dibuat be
 2. *Konfigurasi bawaan scaffold.* Scaffold Next 16 menyalakan `cacheComponents`, yang mewajibkan `<Suspense>`
    di setiap pembacaan sesi. Setelah membaca dokumentasi bawaan, AI mematikannya karena hampir semua halaman
    bergantung pada sesi dan data per-institusi (lihat DECISIONS.md).
-3. *Kode sisa.* AI beberapa kali meninggalkan baris tidak berguna (`void variabel;`, impor ganda, ekspor yang
+3. *Bug yang baru ketahuan saat Docker dijalankan.* Build image gagal dengan "SESSION_PASSWORD harus diatur"
+   walau `npm run build` lokal lolos. Penyebabnya kode AI: `getSession()` memvalidasi env *sebelum* memanggil
+   `cookies()`, sehingga tanpa `.env` Next menganggap halaman statis lalu gagal saat prerender. Test tidak
+   menangkapnya karena `.env` selalu ada di mesin pengembang. Diperbaiki dengan memanggil `cookies()` lebih dulu.
+4. *Kode sisa.* AI beberapa kali meninggalkan baris tidak berguna (`void variabel;`, impor ganda, ekspor yang
    tidak dipakai). Ditangkap saat ditinjau dan dibuang. Pelajaran: tinjau diff AI, jangan hanya menjalankan test.
 
 ## Bagian yang saya kerjakan tanpa AI, dan alasannya
@@ -49,7 +53,8 @@ Draf (sunting sesuai pendapat Anda):
 - Menulis **test end-to-end di browser** (Playwright) untuk alur bayar → KRS. Verifikasi UI pada pengerjaan ini
   terbatas pada render server per role, karena browser tidak tersedia; klik tombol dan server action diuji
   lewat test service, bukan lewat browser.
-- Menjalankan `docker compose up` lebih awal. Lingkungan pengerjaan tidak punya daemon Docker, jadi Compose
-  baru tervalidasi sintaksnya, belum dijalankan.
+- Menjalankan `docker compose up --build` sejak awal, bukan di akhir. Pada percobaan pertama build gagal
+  (lihat contoh 3 di atas) padahal build lokal lolos: bug itu lolos dari test dan dari `npm run build` lokal
+  karena `.env` selalu ada di mesin pengembang.
 - Meminta dokumentasi payload gateway resmi lebih awal supaya format webhook tidak bergantung pada asumsi.
 - Menambah rate limiting untuk login dan API mitra.
