@@ -1,0 +1,12 @@
+nim,nama,email,prodi,angkatan,ukt
+2026101,Rina Maharani,rina.maharani@contoh.test,Informatika,2026,4500000
+2026102,Satria Wibowo,satria.wibowo@contoh.test,Sistem Informasi,2026,5000000
+2026103,Tania Putri,tania.putri@contoh.test,Informatika,2026,4500000
+2026104,Umar Hakim,umar.hakim@contoh.test,Sistem Informasi,2026,5500000
+2026105,Vina Larasati,vina.larasati@contoh.test,Informatika,2026,4500000
+2026102,Duplikat NIM,duplikat.nim@contoh.test,Informatika,2026,4500000
+2026106,Email Salah,email-tanpa-at,Informatika,2026,4500000
+2026107,,tanpa.nama@contoh.test,Informatika,2026,4500000
+2026108,Angkatan Aneh,angkatan.aneh@contoh.test,Informatika,1850,4500000
+2026109,UKT Bukan Angka,ukt.salah@contoh.test,Informatika,2026,lima juta
+2026001,NIM Sudah Ada,nim.ada@contoh.test,Informatika,2026,4500000
