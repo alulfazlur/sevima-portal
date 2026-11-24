@@ -1,10 +1,10 @@
-import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { db, pool } from "./client";
+import { adminPool } from "./admin";
+import { jalankanMigrasi } from "./setup";
 
 async function main() {
-  await migrate(db, { migrationsFolder: "./drizzle" });
-  await pool.end();
-  console.log("Migrasi selesai.");
+  await jalankanMigrasi(adminPool);
+  await adminPool.end();
+  console.log("Migrasi selesai (peran aplikasi portal_app siap).");
 }
 
 main().catch((err) => {

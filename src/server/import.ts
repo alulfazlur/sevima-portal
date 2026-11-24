@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { and, eq, inArray } from "drizzle-orm";
 import Papa from "papaparse";
 import { z } from "zod";
-import { db } from "@/db/client";
+import { emailSudahDipakai, withTenant } from "@/db/tenant";
 import { mahasiswa, semester, tagihan, users } from "@/db/schema";
 import { AppError, requireRole, type Ctx } from "./core";
 
@@ -83,10 +83,12 @@ const passwordSementara = () => randomBytes(9).toString("base64url"); // 72 bit 
 export async function importMahasiswa(ctx: Ctx, rows: BarisMentah[]): Promise<ImportHasil> {
   requireRole(ctx, "operator");
 
-  const [sem] = await db
-    .select()
-    .from(semester)
-    .where(and(eq(semester.institusiId, ctx.institusiId), eq(semester.isBerjalan, true)));
+  const [sem] = await withTenant(ctx.institusiId, (tx) =>
+    tx
+      .select()
+      .from(semester)
+      .where(and(eq(semester.institusiId, ctx.institusiId), eq(semester.isBerjalan, true))),
+  );
   if (!sem) {
     throw new AppError("tidak_ada_semester", "Belum ada semester berjalan; tagihan UKT tidak bisa dibuat.", 422);
   }
@@ -129,17 +131,20 @@ export async function importMahasiswa(ctx: Ctx, rows: BarisMentah[]): Promise<Im
   // 3. Konflik dengan data yang sudah ada (NIM per institusi, email global)
   const nims = unik.map((r) => r.v.nim);
   const emails = unik.map((r) => r.v.email);
-  const [nimAda, emailAda] = unik.length
+  const [nimAda, emailSet] = unik.length
     ? await Promise.all([
-        db
-          .select({ nim: mahasiswa.nim })
-          .from(mahasiswa)
-          .where(and(eq(mahasiswa.institusiId, ctx.institusiId), inArray(mahasiswa.nim, nims))),
-        db.select({ email: users.email }).from(users).where(inArray(users.email, emails)),
+        withTenant(ctx.institusiId, (tx) =>
+          tx
+            .select({ nim: mahasiswa.nim })
+            .from(mahasiswa)
+            .where(and(eq(mahasiswa.institusiId, ctx.institusiId), inArray(mahasiswa.nim, nims))),
+        ),
+        // users.email unik GLOBAL: pengecekan lintas institusi lewat fungsi definer yang
+        // hanya mengembalikan email yang sudah terpakai (bukan data milik institusi lain).
+        emailSudahDipakai(emails),
       ])
-    : [[], []];
+    : [[], new Set<string>()];
   const nimSet = new Set(nimAda.map((r) => r.nim));
-  const emailSet = new Set(emailAda.map((r) => r.email));
 
   const diterima: typeof unik = [];
   for (const r of unik) {
@@ -163,7 +168,7 @@ export async function importMahasiswa(ctx: Ctx, rows: BarisMentah[]): Promise<Im
     );
 
     try {
-      await db.transaction(async (tx) => {
+      await withTenant(ctx.institusiId, async (tx) => {
         const userRows = await tx
           .insert(users)
           .values(

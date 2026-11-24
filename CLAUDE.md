@@ -12,6 +12,7 @@ kampus (import mahasiswa + API key mitra), dan API read-only untuk mitra.
 - **Next 16 berbeda dari yang umum diketahui.** Baca `node_modules/next/dist/docs/` sebelum memakai API Next
   (lihat AGENTS.md). Contoh: `params`/`searchParams` adalah Promise, `middleware` bernama `proxy`.
 - Setup: `npm run setup:env` → `docker compose up -d db` → `npm run db:migrate && npm run db:seed` → `npm run dev`.
+- Dua koneksi database: `DATABASE_ADMIN_URL` (pemilik, melewati RLS: migrasi/seed/test) dan `DATABASE_URL` (peran `portal_app`, tunduk RLS: aplikasi).
 - Test: `npm test` (butuh Postgres di `TEST_DATABASE_URL`, database harus bernama `*test*`).
 - Semua perintah ada di README.md.
 
@@ -53,6 +54,12 @@ UI tidak berisi aturan bisnis; semua aturan ada di `src/server`.
 ## Hal yang tidak boleh dilakukan AI
 - **Jangan mengakses data lintas institusi.** Dilarang query ke tabel bertenant tanpa `eq(<tabel>.institusiId, ctx.institusiId)`.
   `institusiId` HANYA boleh berasal dari `Ctx` (sesi) atau dari API key, **tidak pernah** dari body/query/form/URL.
+- **Semua akses data tenant WAJIB lewat `withTenant(institusiId, tx => ...)`** (`src/db/tenant.ts`), bukan `db` langsung.
+  Query `db` tanpa konteks tidak akan mengembalikan apa pun (RLS fail-closed); jangan "memperbaikinya" dengan klien admin.
+- **Jangan mengimpor `@/db/admin` dari `src/app`, `src/server`, `src/lib`, atau `src/components`** (melewati RLS; ESLint menolaknya).
+  Klien itu hanya untuk migrasi, seed, dan test.
+- Jangan melonggarkan kebijakan RLS (`drizzle/0001_rls.sql`), memberi `portal_app` hak `BYPASSRLS`/superuser, atau menambah fungsi
+  `SECURITY DEFINER` baru tanpa alasan tertulis di DECISIONS.md. Perubahan RLS wajib disertai test di `tests/rls.test.ts`.
 - Jangan memindahkan aturan "UKT lunas sebelum KRS" ke UI saja, dan jangan membuat jalur kedua untuk
   menambah peserta kelas selain `ambilKelas`.
 - Jangan mengubah `kelas.terisi` di luar `ambilKelas`/`batalKelas`.

@@ -1,5 +1,6 @@
 import { and, asc, eq, lt, sql } from "drizzle-orm";
-import { db, type Db, type Tx } from "@/db/client";
+import type { Db, Tx } from "@/db/client";
+import { withTenant } from "@/db/tenant";
 import { kelas, krsItem, mahasiswa, periodeKrs, semester, tagihan } from "@/db/schema";
 import { AppError, requireRole, type Ctx } from "./core";
 
@@ -96,8 +97,10 @@ function kunci(alasan: AlasanTerkunci, extra: Partial<StatusAkses> = {}): Status
 }
 
 export async function statusAksesKrs(ctx: Ctx, now = new Date()) {
-  const m = await getMahasiswa(db, ctx);
-  return cekAkses(db, ctx.institusiId, m.id, now);
+  return withTenant(ctx.institusiId, async (tx) => {
+    const m = await getMahasiswa(tx, ctx);
+    return cekAkses(tx, ctx.institusiId, m.id, now);
+  });
 }
 
 /**
@@ -106,7 +109,7 @@ export async function statusAksesKrs(ctx: Ctx, now = new Date()) {
  * dan CHECK constraint di database, bukan oleh "baca lalu tulis" di aplikasi.
  */
 export async function ambilKelas(ctx: Ctx, kelasId: string, now = new Date()) {
-  return db.transaction(async (tx) => {
+  return withTenant(ctx.institusiId, async (tx) => {
     const m = await getMahasiswa(tx, ctx);
 
     const akses = await cekAkses(tx, ctx.institusiId, m.id, now);
@@ -153,7 +156,7 @@ export async function ambilKelas(ctx: Ctx, kelasId: string, now = new Date()) {
 }
 
 export async function batalKelas(ctx: Ctx, kelasId: string, now = new Date()) {
-  return db.transaction(async (tx) => {
+  return withTenant(ctx.institusiId, async (tx) => {
     const m = await getMahasiswa(tx, ctx);
 
     const [sem] = await tx
@@ -191,68 +194,72 @@ export async function batalKelas(ctx: Ctx, kelasId: string, now = new Date()) {
 
 /** Daftar kelas semester berjalan beserta sisa kuota dan status "sudah diambil". */
 export async function daftarKelasMahasiswa(ctx: Ctx) {
-  const m = await getMahasiswa(db, ctx);
-  const rows = await db
-    .select({
-      id: kelas.id,
-      kode: kelas.kode,
-      mataKuliah: kelas.mataKuliah,
-      sks: kelas.sks,
-      kuota: kelas.kuota,
-      terisi: kelas.terisi,
-      hari: kelas.hari,
-      jamMulai: kelas.jamMulai,
-      jamSelesai: kelas.jamSelesai,
-      diambil: sql<boolean>`${krsItem.id} is not null`,
-    })
-    .from(kelas)
-    .innerJoin(
-      semester,
-      and(
-        eq(semester.institusiId, kelas.institusiId),
-        eq(semester.id, kelas.semesterId),
-        eq(semester.isBerjalan, true),
-      ),
-    )
-    .leftJoin(
-      krsItem,
-      and(
-        eq(krsItem.institusiId, kelas.institusiId),
-        eq(krsItem.kelasId, kelas.id),
-        eq(krsItem.mahasiswaId, m.id),
-      ),
-    )
-    .where(eq(kelas.institusiId, ctx.institusiId))
-    .orderBy(asc(kelas.kode));
-  return rows.map((r) => ({ ...r, sisa: r.kuota - r.terisi }));
+  return withTenant(ctx.institusiId, async (tx) => {
+    const m = await getMahasiswa(tx, ctx);
+    const rows = await tx
+      .select({
+        id: kelas.id,
+        kode: kelas.kode,
+        mataKuliah: kelas.mataKuliah,
+        sks: kelas.sks,
+        kuota: kelas.kuota,
+        terisi: kelas.terisi,
+        hari: kelas.hari,
+        jamMulai: kelas.jamMulai,
+        jamSelesai: kelas.jamSelesai,
+        diambil: sql<boolean>`${krsItem.id} is not null`,
+      })
+      .from(kelas)
+      .innerJoin(
+        semester,
+        and(
+          eq(semester.institusiId, kelas.institusiId),
+          eq(semester.id, kelas.semesterId),
+          eq(semester.isBerjalan, true),
+        ),
+      )
+      .leftJoin(
+        krsItem,
+        and(
+          eq(krsItem.institusiId, kelas.institusiId),
+          eq(krsItem.kelasId, kelas.id),
+          eq(krsItem.mahasiswaId, m.id),
+        ),
+      )
+      .where(eq(kelas.institusiId, ctx.institusiId))
+      .orderBy(asc(kelas.kode));
+    return rows.map((r) => ({ ...r, sisa: r.kuota - r.terisi }));
+  });
 }
 
 export async function krsSaya(ctx: Ctx) {
-  const m = await getMahasiswa(db, ctx);
-  const items = await db
-    .select({
-      kelasId: kelas.id,
-      kode: kelas.kode,
-      mataKuliah: kelas.mataKuliah,
-      sks: kelas.sks,
-      hari: kelas.hari,
-      jamMulai: kelas.jamMulai,
-      jamSelesai: kelas.jamSelesai,
-    })
-    .from(krsItem)
-    .innerJoin(
-      kelas,
-      and(eq(kelas.institusiId, krsItem.institusiId), eq(kelas.id, krsItem.kelasId)),
-    )
-    .innerJoin(
-      semester,
-      and(
-        eq(semester.institusiId, kelas.institusiId),
-        eq(semester.id, kelas.semesterId),
-        eq(semester.isBerjalan, true),
-      ),
-    )
-    .where(and(eq(krsItem.institusiId, ctx.institusiId), eq(krsItem.mahasiswaId, m.id)))
-    .orderBy(asc(kelas.kode));
-  return { items, totalSks: items.reduce((n, i) => n + i.sks, 0) };
+  return withTenant(ctx.institusiId, async (tx) => {
+    const m = await getMahasiswa(tx, ctx);
+    const items = await tx
+      .select({
+        kelasId: kelas.id,
+        kode: kelas.kode,
+        mataKuliah: kelas.mataKuliah,
+        sks: kelas.sks,
+        hari: kelas.hari,
+        jamMulai: kelas.jamMulai,
+        jamSelesai: kelas.jamSelesai,
+      })
+      .from(krsItem)
+      .innerJoin(
+        kelas,
+        and(eq(kelas.institusiId, krsItem.institusiId), eq(kelas.id, krsItem.kelasId)),
+      )
+      .innerJoin(
+        semester,
+        and(
+          eq(semester.institusiId, kelas.institusiId),
+          eq(semester.id, kelas.semesterId),
+          eq(semester.isBerjalan, true),
+        ),
+      )
+      .where(and(eq(krsItem.institusiId, ctx.institusiId), eq(krsItem.mahasiswaId, m.id)))
+      .orderBy(asc(kelas.kode));
+    return { items, totalSks: items.reduce((n, i) => n + i.sks, 0) };
+  });
 }

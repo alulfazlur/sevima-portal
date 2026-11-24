@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { db } from "@/db/client";
+import { dbAdmin } from "@/db/admin";
 import {
   institusi,
   kelas,
@@ -14,7 +14,7 @@ import type { Ctx, Role } from "@/server/core";
 import { signPayload } from "@/server/webhook";
 
 export async function resetDb() {
-  await db.execute(sql`
+  await dbAdmin.execute(sql`
     TRUNCATE webhook_events, krs_item, api_keys, tagihan, kelas, periode_krs,
              mahasiswa, semester, users, institusi RESTART IDENTITY CASCADE
   `);
@@ -22,7 +22,7 @@ export async function resetDb() {
 
 export async function buatInstitusi(kode: string) {
   const secret = `secret-${kode}-${randomUUID()}`;
-  const [row] = await db
+  const [row] = await dbAdmin
     .insert(institusi)
     .values({ kode, nama: `Kampus ${kode}`, hmacSecret: secret })
     .returning();
@@ -30,7 +30,7 @@ export async function buatInstitusi(kode: string) {
 }
 
 export async function buatSemester(institusiId: string, berjalan = true) {
-  const [row] = await db
+  const [row] = await dbAdmin
     .insert(semester)
     .values({
       institusiId,
@@ -56,7 +56,7 @@ export async function buatPeriode(
       : status === "belum"
         ? [now + HARI_MS, now + 2 * HARI_MS]
         : [now - 2 * HARI_MS, now - HARI_MS];
-  const [row] = await db
+  const [row] = await dbAdmin
     .insert(periodeKrs)
     .values({ institusiId, semesterId, mulai: new Date(mulai), selesai: new Date(selesai) })
     .returning();
@@ -64,7 +64,7 @@ export async function buatPeriode(
 }
 
 export async function buatUser(institusiId: string, role: Role): Promise<Ctx> {
-  const [u] = await db
+  const [u] = await dbAdmin
     .insert(users)
     .values({
       institusiId,
@@ -79,7 +79,7 @@ export async function buatUser(institusiId: string, role: Role): Promise<Ctx> {
 
 export async function buatMahasiswa(institusiId: string, nim = randomUUID().slice(0, 8)) {
   const ctx = await buatUser(institusiId, "mahasiswa");
-  const [m] = await db
+  const [m] = await dbAdmin
     .insert(mahasiswa)
     .values({
       institusiId,
@@ -100,7 +100,7 @@ export async function buatTagihan(
   semesterId: string,
   opts: { nomor?: string; status?: "belum_bayar" | "lunas" | "kedaluwarsa"; jumlah?: number } = {},
 ) {
-  const [row] = await db
+  const [row] = await dbAdmin
     .insert(tagihan)
     .values({
       institusiId,
@@ -120,7 +120,7 @@ export async function buatKelas(
   semesterId: string,
   opts: { kode?: string; kuota?: number; sks?: number } = {},
 ) {
-  const [row] = await db
+  const [row] = await dbAdmin
     .insert(kelas)
     .values({
       institusiId,

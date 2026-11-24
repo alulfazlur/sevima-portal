@@ -1,6 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/db/client";
+import type { Tx } from "@/db/client";
+import { withTenant } from "@/db/tenant";
 import { kelas, periodeKrs, semester } from "@/db/schema";
 import { AppError, requireRole, type Ctx } from "./core";
 
@@ -26,40 +27,44 @@ export type KelasInput = z.input<typeof kelasInput>;
 
 export async function daftarSemester(ctx: Ctx) {
   requireRole(ctx, "admin_akademik");
-  return db
-    .select()
-    .from(semester)
-    .where(eq(semester.institusiId, ctx.institusiId))
-    .orderBy(asc(semester.kode));
+  return withTenant(ctx.institusiId, (tx) =>
+    tx
+      .select()
+      .from(semester)
+      .where(eq(semester.institusiId, ctx.institusiId))
+      .orderBy(asc(semester.kode)),
+  );
 }
 
 export async function daftarKelasAdmin(ctx: Ctx) {
   requireRole(ctx, "admin_akademik");
-  return db
-    .select({
-      id: kelas.id,
-      kode: kelas.kode,
-      mataKuliah: kelas.mataKuliah,
-      sks: kelas.sks,
-      kuota: kelas.kuota,
-      terisi: kelas.terisi,
-      hari: kelas.hari,
-      jamMulai: kelas.jamMulai,
-      jamSelesai: kelas.jamSelesai,
-      semesterId: kelas.semesterId,
-      semester: semester.nama,
-    })
-    .from(kelas)
-    .innerJoin(
-      semester,
-      and(eq(semester.institusiId, kelas.institusiId), eq(semester.id, kelas.semesterId)),
-    )
-    .where(eq(kelas.institusiId, ctx.institusiId))
-    .orderBy(asc(semester.kode), asc(kelas.kode));
+  return withTenant(ctx.institusiId, (tx) =>
+    tx
+      .select({
+        id: kelas.id,
+        kode: kelas.kode,
+        mataKuliah: kelas.mataKuliah,
+        sks: kelas.sks,
+        kuota: kelas.kuota,
+        terisi: kelas.terisi,
+        hari: kelas.hari,
+        jamMulai: kelas.jamMulai,
+        jamSelesai: kelas.jamSelesai,
+        semesterId: kelas.semesterId,
+        semester: semester.nama,
+      })
+      .from(kelas)
+      .innerJoin(
+        semester,
+        and(eq(semester.institusiId, kelas.institusiId), eq(semester.id, kelas.semesterId)),
+      )
+      .where(eq(kelas.institusiId, ctx.institusiId))
+      .orderBy(asc(semester.kode), asc(kelas.kode)),
+  );
 }
 
-async function pastikanSemesterMilikInstitusi(ctx: Ctx, semesterId: string) {
-  const [s] = await db
+async function pastikanSemesterMilikInstitusi(tx: Tx, ctx: Ctx, semesterId: string) {
+  const [s] = await tx
     .select({ id: semester.id })
     .from(semester)
     .where(and(eq(semester.institusiId, ctx.institusiId), eq(semester.id, semesterId)));
@@ -69,55 +74,61 @@ async function pastikanSemesterMilikInstitusi(ctx: Ctx, semesterId: string) {
 export async function buatKelas(ctx: Ctx, input: KelasInput) {
   requireRole(ctx, "admin_akademik");
   const v = kelasInput.parse(input);
-  await pastikanSemesterMilikInstitusi(ctx, v.semesterId);
-  const [row] = await db
-    .insert(kelas)
-    .values({ ...v, institusiId: ctx.institusiId })
-    .onConflictDoNothing()
-    .returning({ id: kelas.id });
-  if (!row) {
-    throw new AppError("kode_kelas_dipakai", "Kode kelas sudah dipakai di semester ini.", 409);
-  }
-  return row;
+  return withTenant(ctx.institusiId, async (tx) => {
+    await pastikanSemesterMilikInstitusi(tx, ctx, v.semesterId);
+    const [row] = await tx
+      .insert(kelas)
+      .values({ ...v, institusiId: ctx.institusiId })
+      .onConflictDoNothing()
+      .returning({ id: kelas.id });
+    if (!row) {
+      throw new AppError("kode_kelas_dipakai", "Kode kelas sudah dipakai di semester ini.", 409);
+    }
+    return row;
+  });
 }
 
 export async function ubahKelas(ctx: Ctx, id: string, input: KelasInput) {
   requireRole(ctx, "admin_akademik");
   const v = kelasInput.parse(input);
-  await pastikanSemesterMilikInstitusi(ctx, v.semesterId);
-  // kuota tidak boleh diturunkan di bawah jumlah peserta yang sudah ada.
-  const [row] = await db
-    .update(kelas)
-    .set(v)
-    .where(
-      and(
-        eq(kelas.institusiId, ctx.institusiId),
-        eq(kelas.id, id),
-        sql`${kelas.terisi} <= ${v.kuota}`,
-      ),
-    )
-    .returning({ id: kelas.id });
-  if (!row) {
-    const [ada] = await db
-      .select({ terisi: kelas.terisi })
-      .from(kelas)
-      .where(and(eq(kelas.institusiId, ctx.institusiId), eq(kelas.id, id)));
-    if (!ada) throw new AppError("kelas_tidak_ditemukan", "Kelas tidak ditemukan.", 404);
-    throw new AppError(
-      "kuota_kurang_dari_peserta",
-      `Kuota tidak boleh di bawah jumlah peserta saat ini (${ada.terisi}).`,
-      409,
-    );
-  }
-  return row;
+  return withTenant(ctx.institusiId, async (tx) => {
+    await pastikanSemesterMilikInstitusi(tx, ctx, v.semesterId);
+    // kuota tidak boleh diturunkan di bawah jumlah peserta yang sudah ada.
+    const [row] = await tx
+      .update(kelas)
+      .set(v)
+      .where(
+        and(
+          eq(kelas.institusiId, ctx.institusiId),
+          eq(kelas.id, id),
+          sql`${kelas.terisi} <= ${v.kuota}`,
+        ),
+      )
+      .returning({ id: kelas.id });
+    if (!row) {
+      const [ada] = await tx
+        .select({ terisi: kelas.terisi })
+        .from(kelas)
+        .where(and(eq(kelas.institusiId, ctx.institusiId), eq(kelas.id, id)));
+      if (!ada) throw new AppError("kelas_tidak_ditemukan", "Kelas tidak ditemukan.", 404);
+      throw new AppError(
+        "kuota_kurang_dari_peserta",
+        `Kuota tidak boleh di bawah jumlah peserta saat ini (${ada.terisi}).`,
+        409,
+      );
+    }
+    return row;
+  });
 }
 
 export async function hapusKelas(ctx: Ctx, id: string) {
   requireRole(ctx, "admin_akademik");
-  const [row] = await db
-    .delete(kelas)
-    .where(and(eq(kelas.institusiId, ctx.institusiId), eq(kelas.id, id), eq(kelas.terisi, 0)))
-    .returning({ id: kelas.id });
+  const [row] = await withTenant(ctx.institusiId, (tx) =>
+    tx
+      .delete(kelas)
+      .where(and(eq(kelas.institusiId, ctx.institusiId), eq(kelas.id, id), eq(kelas.terisi, 0)))
+      .returning({ id: kelas.id }),
+  );
   if (!row) {
     throw new AppError(
       "kelas_tidak_bisa_dihapus",
@@ -129,21 +140,23 @@ export async function hapusKelas(ctx: Ctx, id: string) {
 
 export async function daftarPeriode(ctx: Ctx) {
   requireRole(ctx, "admin_akademik");
-  return db
-    .select({
-      id: periodeKrs.id,
-      semesterId: periodeKrs.semesterId,
-      semester: semester.nama,
-      mulai: periodeKrs.mulai,
-      selesai: periodeKrs.selesai,
-    })
-    .from(periodeKrs)
-    .innerJoin(
-      semester,
-      and(eq(semester.institusiId, periodeKrs.institusiId), eq(semester.id, periodeKrs.semesterId)),
-    )
-    .where(eq(periodeKrs.institusiId, ctx.institusiId))
-    .orderBy(asc(semester.kode));
+  return withTenant(ctx.institusiId, (tx) =>
+    tx
+      .select({
+        id: periodeKrs.id,
+        semesterId: periodeKrs.semesterId,
+        semester: semester.nama,
+        mulai: periodeKrs.mulai,
+        selesai: periodeKrs.selesai,
+      })
+      .from(periodeKrs)
+      .innerJoin(
+        semester,
+        and(eq(semester.institusiId, periodeKrs.institusiId), eq(semester.id, periodeKrs.semesterId)),
+      )
+      .where(eq(periodeKrs.institusiId, ctx.institusiId))
+      .orderBy(asc(semester.kode)),
+  );
 }
 
 export const periodeInput = z
@@ -157,12 +170,14 @@ export const periodeInput = z
 export async function simpanPeriode(ctx: Ctx, input: z.input<typeof periodeInput>) {
   requireRole(ctx, "admin_akademik");
   const v = periodeInput.parse(input);
-  await pastikanSemesterMilikInstitusi(ctx, v.semesterId);
-  await db
-    .insert(periodeKrs)
-    .values({ ...v, institusiId: ctx.institusiId })
-    .onConflictDoUpdate({
-      target: [periodeKrs.institusiId, periodeKrs.semesterId],
-      set: { mulai: v.mulai, selesai: v.selesai },
-    });
+  await withTenant(ctx.institusiId, async (tx) => {
+    await pastikanSemesterMilikInstitusi(tx, ctx, v.semesterId);
+    await tx
+      .insert(periodeKrs)
+      .values({ ...v, institusiId: ctx.institusiId })
+      .onConflictDoUpdate({
+        target: [periodeKrs.institusiId, periodeKrs.semesterId],
+        set: { mulai: v.mulai, selesai: v.selesai },
+      });
+  });
 }

@@ -2,7 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db/client";
-import { institusi, tagihan, webhookEvents } from "@/db/schema";
+import { cariInstitusiByKode, withTenant } from "@/db/tenant";
+import { tagihan, webhookEvents } from "@/db/schema";
 
 type StatusTagihan = "belum_bayar" | "lunas" | "kedaluwarsa";
 type HasilWebhook = "diproses" | "duplikat" | "diabaikan" | "anomali" | "ditolak";
@@ -117,6 +118,7 @@ export async function prosesWebhook(
   try {
     json = JSON.parse(rawBody);
   } catch {
+    // Tanpa institusi: boleh DITULIS (kebijakan untenanted_insert), tidak terbaca tenant mana pun.
     await db.insert(webhookEvents).values({
       payload: rawBody,
       signatureValid: false,
@@ -129,12 +131,11 @@ export async function prosesWebhook(
   const kodeMentah = (json as { institusi?: unknown } | null)?.institusi;
   const kode = trunc(kodeMentah, 32);
 
-  const [inst] = kode
-    ? await db.select().from(institusi).where(eq(institusi.kode, kode)).limit(1)
-    : [];
+  // Tenant belum terbukti di titik ini: pencarian lewat fungsi definer yang sempit.
+  const inst = kode ? await cariInstitusiByKode(kode) : undefined;
 
-  if (!inst || !verifySignature(inst.hmacSecret, rawBody, signature)) {
-    await db.insert(webhookEvents).values({
+  if (!inst || !verifySignature(inst.hmac_secret, rawBody, signature)) {
+    const baris = {
       institusiId: inst?.id ?? null,
       institusiKode: kode,
       eventId: trunc((json as { event_id?: unknown } | null)?.event_id, 128),
@@ -142,28 +143,33 @@ export async function prosesWebhook(
       nomorTagihan: trunc((json as { nomor_tagihan?: unknown } | null)?.nomor_tagihan),
       payload: rawBody,
       signatureValid: false,
-      hasil: "ditolak",
+      hasil: "ditolak" as const,
       catatan: inst ? "Signature tidak valid." : "Institusi tidak dikenal.",
-    });
+    };
+    // Institusi dikenal: audit dicatat pada tenant itu (hanya INSERT; belum ada pembacaan data).
+    if (inst) await withTenant(inst.id, (tx) => tx.insert(webhookEvents).values(baris));
+    else await db.insert(webhookEvents).values(baris);
     return { httpStatus: 401, body: { ok: false, error: "invalid_signature" } };
   }
 
   // Dari titik ini pengirim sudah terbukti memegang secret institusi.
   const parsed = payloadSchema.safeParse(json);
   if (!parsed.success) {
-    await db.insert(webhookEvents).values({
-      institusiId: inst.id,
-      institusiKode: inst.kode,
-      payload: rawBody,
-      signatureValid: true,
-      hasil: "ditolak",
-      catatan: "Payload tidak sesuai skema.",
-    });
+    await withTenant(inst.id, (tx) =>
+      tx.insert(webhookEvents).values({
+        institusiId: inst.id,
+        institusiKode: inst.kode,
+        payload: rawBody,
+        signatureValid: true,
+        hasil: "ditolak",
+        catatan: "Payload tidak sesuai skema.",
+      }),
+    );
     return { httpStatus: 400, body: { ok: false, error: "invalid_payload" } };
   }
   const p = parsed.data;
 
-  return db.transaction(async (tx) => {
+  return withTenant(inst.id, async (tx) => {
     const base = {
       institusiId: inst.id,
       institusiKode: inst.kode,

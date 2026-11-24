@@ -1,0 +1,1172 @@
+{
+  "id": "e2f3a53f-2240-4c08-9f41-bf3699784db9",
+  "prevId": "ba2b77d8-4210-40c4-8bbc-98e9ea9349e6",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.api_keys": {
+      "name": "api_keys",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "institusi_id": {
+          "name": "institusi_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama_mitra": {
+          "name": "nama_mitra",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prefix": {
+          "name": "prefix",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key_hash": {
+          "name": "key_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_used_at": {
+          "name": "last_used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "api_keys_inst_idx": {
+          "name": "api_keys_inst_idx",
+          "columns": [
+            {
+              "expression": "institusi_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "api_keys_institusi_id_institusi_id_fk": {
+          "name": "api_keys_institusi_id_institusi_id_fk",
+          "tableFrom": "api_keys",
+          "columnsFrom": [
+            "institusi_id"
+          ],
+          "tableTo": "institusi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "api_keys_key_hash_unique": {
+          "name": "api_keys_key_hash_unique",
+          "columns": [
+            "key_hash"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.institusi": {
+      "name": "institusi",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "kode": {
+          "name": "kode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hmac_secret": {
+          "name": "hmac_secret",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "institusi_kode_unique": {
+          "name": "institusi_kode_unique",
+          "columns": [
+            "kode"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.kelas": {
+      "name": "kelas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "institusi_id": {
+          "name": "institusi_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "semester_id": {
+          "name": "semester_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kode": {
+          "name": "kode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mata_kuliah": {
+          "name": "mata_kuliah",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sks": {
+          "name": "sks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kuota": {
+          "name": "kuota",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "terisi": {
+          "name": "terisi",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "hari": {
+          "name": "hari",
+          "type": "hari",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jam_mulai": {
+          "name": "jam_mulai",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jam_selesai": {
+          "name": "jam_selesai",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "kelas_institusi_id_institusi_id_fk": {
+          "name": "kelas_institusi_id_institusi_id_fk",
+          "tableFrom": "kelas",
+          "columnsFrom": [
+            "institusi_id"
+          ],
+          "tableTo": "institusi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "kelas_semester_fk": {
+          "name": "kelas_semester_fk",
+          "tableFrom": "kelas",
+          "columnsFrom": [
+            "institusi_id",
+            "semester_id"
+          ],
+          "tableTo": "semester",
+          "columnsTo": [
+            "institusi_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "kelas_inst_id_uq": {
+          "name": "kelas_inst_id_uq",
+          "columns": [
+            "institusi_id",
+            "id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "kelas_inst_semester_kode_uq": {
+          "name": "kelas_inst_semester_kode_uq",
+          "columns": [
+            "institusi_id",
+            "semester_id",
+            "kode"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "kelas_kuota_ck": {
+          "name": "kelas_kuota_ck",
+          "value": "\"kelas\".\"terisi\" >= 0 AND \"kelas\".\"terisi\" <= \"kelas\".\"kuota\""
+        },
+        "kelas_sks_ck": {
+          "name": "kelas_sks_ck",
+          "value": "\"kelas\".\"sks\" BETWEEN 1 AND 6"
+        },
+        "kelas_jam_ck": {
+          "name": "kelas_jam_ck",
+          "value": "\"kelas\".\"jam_mulai\" < \"kelas\".\"jam_selesai\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.krs_item": {
+      "name": "krs_item",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "institusi_id": {
+          "name": "institusi_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mahasiswa_id": {
+          "name": "mahasiswa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kelas_id": {
+          "name": "kelas_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "krs_kelas_idx": {
+          "name": "krs_kelas_idx",
+          "columns": [
+            {
+              "expression": "kelas_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "krs_item_institusi_id_institusi_id_fk": {
+          "name": "krs_item_institusi_id_institusi_id_fk",
+          "tableFrom": "krs_item",
+          "columnsFrom": [
+            "institusi_id"
+          ],
+          "tableTo": "institusi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "krs_mahasiswa_fk": {
+          "name": "krs_mahasiswa_fk",
+          "tableFrom": "krs_item",
+          "columnsFrom": [
+            "institusi_id",
+            "mahasiswa_id"
+          ],
+          "tableTo": "mahasiswa",
+          "columnsTo": [
+            "institusi_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "krs_kelas_fk": {
+          "name": "krs_kelas_fk",
+          "tableFrom": "krs_item",
+          "columnsFrom": [
+            "institusi_id",
+            "kelas_id"
+          ],
+          "tableTo": "kelas",
+          "columnsTo": [
+            "institusi_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "krs_mhs_kelas_uq": {
+          "name": "krs_mhs_kelas_uq",
+          "columns": [
+            "mahasiswa_id",
+            "kelas_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.mahasiswa": {
+      "name": "mahasiswa",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "institusi_id": {
+          "name": "institusi_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nim": {
+          "name": "nim",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prodi": {
+          "name": "prodi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "angkatan": {
+          "name": "angkatan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "mahasiswa_institusi_id_institusi_id_fk": {
+          "name": "mahasiswa_institusi_id_institusi_id_fk",
+          "tableFrom": "mahasiswa",
+          "columnsFrom": [
+            "institusi_id"
+          ],
+          "tableTo": "institusi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "mahasiswa_user_fk": {
+          "name": "mahasiswa_user_fk",
+          "tableFrom": "mahasiswa",
+          "columnsFrom": [
+            "institusi_id",
+            "user_id"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "institusi_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "mahasiswa_inst_id_uq": {
+          "name": "mahasiswa_inst_id_uq",
+          "columns": [
+            "institusi_id",
+            "id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "mahasiswa_inst_nim_uq": {
+          "name": "mahasiswa_inst_nim_uq",
+          "columns": [
+            "institusi_id",
+            "nim"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.periode_krs": {
+      "name": "periode_krs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "institusi_id": {
+          "name": "institusi_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "semester_id": {
+          "name": "semester_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mulai": {
+          "name": "mulai",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "selesai": {
+          "name": "selesai",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "periode_krs_institusi_id_institusi_id_fk": {
+          "name": "periode_krs_institusi_id_institusi_id_fk",
+          "tableFrom": "periode_krs",
+          "columnsFrom": [
+            "institusi_id"
+          ],
+          "tableTo": "institusi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "periode_semester_fk": {
+          "name": "periode_semester_fk",
+          "tableFrom": "periode_krs",
+          "columnsFrom": [
+            "institusi_id",
+            "semester_id"
+          ],
+          "tableTo": "semester",
+          "columnsTo": [
+            "institusi_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "periode_inst_semester_uq": {
+          "name": "periode_inst_semester_uq",
+          "columns": [
+            "institusi_id",
+            "semester_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "periode_rentang_ck": {
+          "name": "periode_rentang_ck",
+          "value": "\"periode_krs\".\"mulai\" < \"periode_krs\".\"selesai\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.semester": {
+      "name": "semester",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "institusi_id": {
+          "name": "institusi_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kode": {
+          "name": "kode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_berjalan": {
+          "name": "is_berjalan",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {
+        "semester_berjalan_uq": {
+          "name": "semester_berjalan_uq",
+          "columns": [
+            {
+              "expression": "institusi_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"semester\".\"is_berjalan\"",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "semester_institusi_id_institusi_id_fk": {
+          "name": "semester_institusi_id_institusi_id_fk",
+          "tableFrom": "semester",
+          "columnsFrom": [
+            "institusi_id"
+          ],
+          "tableTo": "institusi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "semester_inst_id_uq": {
+          "name": "semester_inst_id_uq",
+          "columns": [
+            "institusi_id",
+            "id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "semester_inst_kode_uq": {
+          "name": "semester_inst_kode_uq",
+          "columns": [
+            "institusi_id",
+            "kode"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.tagihan": {
+      "name": "tagihan",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "institusi_id": {
+          "name": "institusi_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mahasiswa_id": {
+          "name": "mahasiswa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "semester_id": {
+          "name": "semester_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nomor": {
+          "name": "nomor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jumlah": {
+          "name": "jumlah",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "status_tagihan",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'belum_bayar'"
+        },
+        "jatuh_tempo": {
+          "name": "jatuh_tempo",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dibayar_pada": {
+          "name": "dibayar_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gateway_ref": {
+          "name": "gateway_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "tagihan_inst_status_idx": {
+          "name": "tagihan_inst_status_idx",
+          "columns": [
+            {
+              "expression": "institusi_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "tagihan_institusi_id_institusi_id_fk": {
+          "name": "tagihan_institusi_id_institusi_id_fk",
+          "tableFrom": "tagihan",
+          "columnsFrom": [
+            "institusi_id"
+          ],
+          "tableTo": "institusi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "tagihan_mahasiswa_fk": {
+          "name": "tagihan_mahasiswa_fk",
+          "tableFrom": "tagihan",
+          "columnsFrom": [
+            "institusi_id",
+            "mahasiswa_id"
+          ],
+          "tableTo": "mahasiswa",
+          "columnsTo": [
+            "institusi_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "tagihan_semester_fk": {
+          "name": "tagihan_semester_fk",
+          "tableFrom": "tagihan",
+          "columnsFrom": [
+            "institusi_id",
+            "semester_id"
+          ],
+          "tableTo": "semester",
+          "columnsTo": [
+            "institusi_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "tagihan_inst_id_uq": {
+          "name": "tagihan_inst_id_uq",
+          "columns": [
+            "institusi_id",
+            "id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "tagihan_inst_nomor_uq": {
+          "name": "tagihan_inst_nomor_uq",
+          "columns": [
+            "institusi_id",
+            "nomor"
+          ],
+          "nullsNotDistinct": false
+        },
+        "tagihan_mhs_semester_uq": {
+          "name": "tagihan_mhs_semester_uq",
+          "columns": [
+            "mahasiswa_id",
+            "semester_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "tagihan_jumlah_ck": {
+          "name": "tagihan_jumlah_ck",
+          "value": "\"tagihan\".\"jumlah\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.users": {
+      "name": "users",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "institusi_id": {
+          "name": "institusi_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "users_institusi_id_institusi_id_fk": {
+          "name": "users_institusi_id_institusi_id_fk",
+          "tableFrom": "users",
+          "columnsFrom": [
+            "institusi_id"
+          ],
+          "tableTo": "institusi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "users_email_unique": {
+          "name": "users_email_unique",
+          "columns": [
+            "email"
+          ],
+          "nullsNotDistinct": false
+        },
+        "users_inst_id_uq": {
+          "name": "users_inst_id_uq",
+          "columns": [
+            "institusi_id",
+            "id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.webhook_events": {
+      "name": "webhook_events",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigserial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "institusi_id": {
+          "name": "institusi_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "institusi_kode": {
+          "name": "institusi_kode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "event_id": {
+          "name": "event_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "event_key": {
+          "name": "event_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tipe": {
+          "name": "tipe",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nomor_tagihan": {
+          "name": "nomor_tagihan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "payload": {
+          "name": "payload",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "signature_valid": {
+          "name": "signature_valid",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hasil": {
+          "name": "hasil",
+          "type": "hasil_webhook",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "diterima_pada": {
+          "name": "diterima_pada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "webhook_events_inst_idx": {
+          "name": "webhook_events_inst_idx",
+          "columns": [
+            {
+              "expression": "institusi_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "diterima_pada",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "webhook_events_institusi_id_institusi_id_fk": {
+          "name": "webhook_events_institusi_id_institusi_id_fk",
+          "tableFrom": "webhook_events",
+          "columnsFrom": [
+            "institusi_id"
+          ],
+          "tableTo": "institusi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "webhook_events_event_key_unique": {
+          "name": "webhook_events_event_key_unique",
+          "columns": [
+            "event_key"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.hari": {
+      "name": "hari",
+      "schema": "public",
+      "values": [
+        "senin",
+        "selasa",
+        "rabu",
+        "kamis",
+        "jumat",
+        "sabtu"
+      ]
+    },
+    "public.hasil_webhook": {
+      "name": "hasil_webhook",
+      "schema": "public",
+      "values": [
+        "diproses",
+        "duplikat",
+        "diabaikan",
+        "anomali",
+        "ditolak"
+      ]
+    },
+    "public.role": {
+      "name": "role",
+      "schema": "public",
+      "values": [
+        "mahasiswa",
+        "admin_keuangan",
+        "admin_akademik",
+        "operator"
+      ]
+    },
+    "public.status_tagihan": {
+      "name": "status_tagihan",
+      "schema": "public",
+      "values": [
+        "belum_bayar",
+        "lunas",
+        "kedaluwarsa"
+      ]
+    }
+  },
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

@@ -71,7 +71,7 @@ menangani klik ganda tanpa membuat transaksi ter-abort. Pembatalan menurunkan `t
 
 ---
 
-## 3. Isolasi multi-institusi: `institusi_id` di semua tabel + FK komposit + konteks wajib di service
+## 3. Isolasi multi-institusi: `institusi_id` + FK komposit + Row-Level Security + konteks wajib di service
 
 **Konteks**
 Banyak kampus dalam satu database. Kebocoran data antar-kampus adalah risiko terbesar, dan paling mudah
@@ -82,21 +82,40 @@ terjadi lewat satu query yang lupa filter. Nomor tagihan harus unik per institus
 2. Schema/database per kampus. Isolasi kuat, tetapi migrasi dan koneksi berlipat, dan soal menyebut satu database.
 3. `institusi_id` di semua tabel; relasi lewat **FK komposit** `(institusi_id, id)`; semua service menerima
    `Ctx` yang berasal dari sesi (bukan input); API mitra menurunkan institusi dari API key.
-4. Row-Level Security Postgres sebagai lapisan tambahan.
+4. Opsi 3 **ditambah Row-Level Security Postgres**: aplikasi berjalan sebagai peran non-superuser, dan Postgres
+   sendiri menyaring baris berdasarkan konteks tenant per transaksi.
 
 **Keputusan**
-Opsi 3 sekarang. FK komposit membuat baris A secara fisik tidak bisa menunjuk baris B (diuji langsung di
-level database). Query selalu memuat `institusi_id` dari `Ctx`; mengakses ID milik institusi lain menghasilkan
-404 (bukan 403, agar keberadaan data tidak bocor). `UNIQUE(institusi_id, nomor)` memenuhi aturan nomor tagihan.
+Opsi 4 (opsi 3 sudah ada lebih dulu, RLS ditambahkan sebagai lapisan ketiga).
+- **FK komposit**: baris A secara fisik tidak bisa menunjuk baris B.
+- **Konteks di kode**: query tetap memfilter `institusi_id` dari `Ctx`; ID milik institusi lain menghasilkan 404
+  (bukan 403, agar keberadaan data tidak bocor).
+- **RLS** (`drizzle/0001_rls.sql`): peran `portal_app` (bukan superuser, tanpa `BYPASSRLS`, bukan pemilik tabel,
+  hak akses minimal per tabel) dipakai aplikasi. Setiap transaksi memulai dengan
+  `set_config('app.institusi_id', <uuid>, true)` lewat `withTenant()` (`src/db/tenant.ts`). Kebijakan
+  `institusi_id = app_current_institusi()` berlaku pada `USING` dan `WITH CHECK`, dengan `FORCE ROW LEVEL SECURITY`.
+  Tanpa konteks, hasilnya NULL sehingga tidak ada baris yang terlihat atau tertulis (**fail-closed**).
+- **Pencarian sebelum tenant diketahui** (login, sesi, webhook, API key, cek email global) tidak membuka tabel,
+  melainkan lewat lima fungsi `SECURITY DEFINER` yang sempit dan hanya mengembalikan kolom yang diperlukan.
+- **Dua koneksi**: `DATABASE_ADMIN_URL` (pemilik: migrasi, seed, test) dan `DATABASE_URL` (`portal_app`: aplikasi).
+  Aplikasi menolak berjalan bila `DATABASE_URL` ternyata superuser/`BYPASSRLS`, dan ESLint melarang kode aplikasi
+  mengimpor klien admin.
 
 **Konsekuensi**
-- Dua lapis: kode (Ctx) dan database (FK komposit). Bug di satu lapis tidak otomatis menjadi kebocoran.
-- Lapisan kode masih bergantung disiplin (tidak ada global scope otomatis di Drizzle). Ditegakkan lewat
-  CLAUDE.md, review, dan test isolasi per service.
-- Opsi 4 (RLS) belum dikerjakan karena butuh role database non-superuser dan `SET LOCAL` per transaksi;
-  ini langkah pertama bila waktu bertambah.
-- Secret HMAC disimpan di tabel `institusi` (perlu dibaca untuk menghitung HMAC, jadi tidak bisa di-hash)
-  dan tidak pernah dikirim ke klien. Enkripsi kolom (AES-GCM dengan kunci dari env) adalah perbaikan berikutnya.
+- Tiga lapis: kode (`Ctx`), FK komposit, dan RLS. Query yang "lupa filter" tidak bocor: test membuktikan `SELECT`,
+  `UPDATE`, dan `DELETE` tanpa `WHERE` hanya menyentuh baris tenant sendiri, dan menulis ke tenant lain ditolak.
+- Biaya: semua akses data tenant wajib lewat `withTenant()` (satu transaksi per operasi), dan ada dua koneksi serta
+  satu peran database yang harus dikelola. Kata sandi peran tidak ada di repositori: `db:migrate` mengaktifkan
+  `LOGIN` dari `APP_DB_PASSWORD`.
+- **Yang TIDAK dilindungi RLS**: bila ada SQL injection, penyerang dapat memanggil `set_config` dan berpindah tenant
+  (peran aplikasi boleh mengatur variabel itu). Drizzle memakai parameter terikat sehingga risikonya kecil, tetapi
+  RLS bukan pengganti validasi input. RLS juga tidak melindungi dari pemilik database.
+- Fungsi definer adalah permukaan pengecualian yang harus dijaga: `auth_find_user_by_email` mengembalikan
+  `password_hash` (dibutuhkan untuk login), dan cek email global memberi tahu bahwa suatu email sudah dipakai di
+  institusi lain (pengecekan itu sudah ada sejak awal karena `users.email` unik global).
+- Fungsi definer berjalan sebagai pemilik, jadi pemilik harus superuser atau `BYPASSRLS` (kasus `postgres` di Compose).
+- Secret HMAC disimpan di tabel `institusi` (perlu dibaca untuk menghitung HMAC, jadi tidak bisa di-hash). RLS
+  mencegah institusi lain membacanya, tetapi enkripsi kolom (AES-GCM dengan kunci dari env) tetap perbaikan berikutnya.
 
 ---
 
@@ -104,7 +123,7 @@ level database). Query selalu memuat `institusi_id` dari `Ctx`; mengakses ID mil
 
 Urutan pengerjaan dan alasannya:
 
-1. **Skema + isolasi tenant** lebih dulu, karena semuanya bergantung padanya dan salah di sini mahal.
+1. **Skema + isolasi tenant** (FK komposit, lalu RLS di iterasi berikutnya) lebih dulu, karena semuanya bergantung padanya dan salah di sini mahal.
 2. **Webhook (HMAC, idempotensi, audit)** + test. Ini bagian dengan risiko bisnis tertinggi (uang) dan
    yang paling mungkin ditanyakan saat wawancara.
 3. **KRS: aturan UKT lunas + kuota** + test paralel. Aturan C1 didefinisikan sekali (`cekAkses`) dan dipakai
@@ -114,7 +133,7 @@ Urutan pengerjaan dan alasannya:
    tanpa Opsional 1. Keduanya selesai dengan test.
 6. Dokumen (README, CLAUDE, AI_NOTES, DECISIONS) dan Docker Compose.
 
-**Sengaja tidak dikerjakan:** bentrok jadwal, rate limiting (login dan API mitra), ganti kata sandi, RLS,
+**Sengaja tidak dikerjakan:** bentrok jadwal, rate limiting (login dan API mitra), ganti kata sandi,
 enkripsi kolom secret, test end-to-end browser. Waitlist, prasyarat, cicilan, rekonsiliasi, dan gateway
 sungguhan memang di luar cakupan soal.
 

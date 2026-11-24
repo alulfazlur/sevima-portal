@@ -25,7 +25,7 @@ Buka <http://localhost:3000>.
 npm install
 npm run setup:env
 docker compose up -d db    # Postgres di localhost:5432 (database sevima dan sevima_test)
-npm run db:migrate
+npm run db:migrate         # migrasi + kebijakan RLS + peran portal_app (sebagai pemilik)
 npm run db:seed            # idempoten; tambah --reset untuk mengosongkan lalu mengisi ulang
 npm run dev
 ```
@@ -176,19 +176,32 @@ Header `X-API-Key: mk_...` juga diterima. Paginasi cursor: gunakan `next_cursor`
 Respons hanya memuat `nim, nama, prodi, angkatan, semester, ukt{nomor,status}, krs{totalSks,kelas[]}`.
 Tidak ada email, ID internal, jumlah tagihan, atau data akun.
 
+## Row-Level Security
+
+Isolasi antar-institusi ditegakkan di tiga lapis: filter dari `Ctx` di kode, FK komposit, dan **RLS Postgres**.
+- Aplikasi memakai `DATABASE_URL` = peran `portal_app` (bukan superuser, tanpa `BYPASSRLS`). Migrasi dan seed memakai
+  `DATABASE_ADMIN_URL` (pemilik). `npm run setup:env` mengisi keduanya dan meng-upgrade `.env` lama.
+- Semua akses data tenant lewat `withTenant(institusiId, tx => ...)` (`src/db/tenant.ts`), yang mengatur
+  `app.institusi_id` per transaksi. Tanpa konteks, tidak ada baris yang terlihat (fail-closed).
+- Bila `DATABASE_URL` memakai superuser/`BYPASSRLS`, aplikasi menolak jalan dengan pesan yang jelas.
+- Rincian dan batasannya (mis. RLS tidak menahan SQL injection) ada di [DECISIONS.md](DECISIONS.md) keputusan 3.
+
 ## Test
 
 ```bash
 npm test          # Vitest melawan Postgres sungguhan (TEST_DATABASE_URL, harus bernama *test*)
 ```
 
-88 test, mencakup:
+106 test, mencakup:
 - **Syarat lunas sebelum KRS** (`tests/krs-lunas.test.ts`): belum bayar / kedaluwarsa / tanpa tagihan ditolak di server,
   alur bayar → buka, webhook palsu tidak membuka KRS, periode tutup.
 - **Kuota** (`tests/kuota.test.ts`): 25 mahasiswa berebut 5 kursi paralel → tepat 5; klik ganda; rollback; CHECK constraint.
 - **Idempotensi webhook** (`tests/webhook.test.ts`): duplikat, 10 pengiriman paralel, event tak berurutan,
   signature (secret institusi lain, raw body, `sha256=`), event palsu tak bisa memblokir `event_id` sah, audit lengkap.
 - **Isolasi antar-institusi** (`tests/tenant.test.ts`, `tests/apikeys.test.ts`): level service, FK komposit database, API mitra.
+- **Row-Level Security** (`tests/rls.test.ts`): aplikasi berjalan sebagai `portal_app`; tanpa konteks semua tabel kosong; `SELECT`/`UPDATE`/`DELETE`
+  tanpa `WHERE` hanya menyentuh tenant sendiri; menulis ke tenant lain ditolak; konteks tidak bocor antar koneksi pool;
+  peran aplikasi tidak bisa mematikan RLS.
 - **Import** (`tests/import.test.ts`): validasi per baris, duplikat, BOM/alias header, batas baris, dan penolakan format selain CSV.
 - **Mock gateway** (`tests/gateway.test.ts`): referensi pembayaran bertanda tangan; referensi palsu atau yang diubah ditolak.
 
@@ -212,8 +225,7 @@ npm run lint
 
 ## Batasan yang diketahui
 
-Belum ada: rate limiting (login dan API mitra), ganti kata sandi, Row-Level Security, enkripsi kolom secret HMAC,
-test end-to-end browser. Lihat DECISIONS.md untuk alasannya.
+Belum ada: rate limiting (login dan API mitra), ganti kata sandi, enkripsi kolom secret HMAC, test end-to-end browser. Lihat DECISIONS.md untuk alasannya.
 
 `npm audit` masih melaporkan temuan tingkat moderate, seluruhnya pada tooling: CLI `shadcn` (hanya
 `shadcn/tailwind.css` yang dipakai saat build; `minimatch` lewat `ts-morph`) dan `esbuild` lama di dalam

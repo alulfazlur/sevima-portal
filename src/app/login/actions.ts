@@ -1,11 +1,9 @@
 "use server";
 
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { db } from "@/db/client";
-import { users } from "@/db/schema";
+import { cariUserByEmail } from "@/db/tenant";
 import { HOME_BY_ROLE } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 
@@ -28,8 +26,9 @@ export async function login(
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
-  const [user] = await db.select().from(users).where(eq(users.email, parsed.data.email));
-  const valid = await bcrypt.compare(parsed.data.password, user?.passwordHash ?? DUMMY_HASH);
+  // Login terjadi sebelum tenant diketahui: lewat fungsi definer yang hanya mencari 1 pengguna.
+  const user = await cariUserByEmail(parsed.data.email);
+  const valid = await bcrypt.compare(parsed.data.password, user?.password_hash ?? DUMMY_HASH);
   if (!user || !valid) return { error: "Email atau kata sandi salah." };
 
   const session = await getSession();

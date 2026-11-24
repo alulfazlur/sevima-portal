@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import bcrypt from "bcryptjs";
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { db } from "@/db/client";
+import { dbAdmin } from "@/db/admin";
 import { mahasiswa, tagihan, users } from "@/db/schema";
 import { bacaFile, importMahasiswa } from "@/server/import";
 import { statusAksesKrs } from "@/server/krs";
@@ -43,7 +43,7 @@ describe("import mahasiswa: validasi per baris", () => {
     expect(hasil.gagal.find((g) => g.baris === 4)?.pesan.join()).toMatch(/nama/i);
     expect(hasil.gagal.find((g) => g.baris === 5)?.pesan.join()).toMatch(/angkatan/i);
     expect(hasil.gagal.find((g) => g.baris === 6)?.pesan.join()).toMatch(/ukt/i);
-    expect(await db.select().from(mahasiswa)).toHaveLength(1);
+    expect(await dbAdmin.select().from(mahasiswa)).toHaveLength(1);
   });
 
   it("duplikat NIM/email di dalam file: kemunculan pertama masuk, berikutnya ditolak", async () => {
@@ -72,7 +72,7 @@ describe("import mahasiswa: validasi per baris", () => {
     );
     expect(hasil.berhasil).toBe(0);
     expect(hasil.gagal[0].pesan.join()).toMatch(/sudah terdaftar/i);
-    const [m] = await db.select().from(mahasiswa).where(eq(mahasiswa.nim, "S001"));
+    const [m] = await dbAdmin.select().from(mahasiswa).where(eq(mahasiswa.nim, "S001"));
     expect(m.nama).not.toBe("Nama Baru");
   });
 
@@ -106,13 +106,13 @@ describe("import mahasiswa: hasilnya langsung ikut alur UKT dan KRS", () => {
       await bacaFile("m.csv", csv("S001,Ani Lestari,ani@contoh.test,Informatika,2026,4500000")),
     );
 
-    const [t] = await db.select().from(tagihan);
+    const [t] = await dbAdmin.select().from(tagihan);
     expect(t).toMatchObject({ jumlah: 4_500_000, status: "belum_bayar", semesterId: sem.id });
     expect(t.nomor).toContain("S001");
 
     // Akun bisa login memakai kata sandi sementara; yang tersimpan hanya hash.
     const cred = hasil.kredensial[0];
-    const [u] = await db.select().from(users).where(eq(users.email, "ani@contoh.test"));
+    const [u] = await dbAdmin.select().from(users).where(eq(users.email, "ani@contoh.test"));
     expect(u.passwordHash).not.toContain(cred.passwordSementara);
     expect(await bcrypt.compare(cred.passwordSementara, u.passwordHash)).toBe(true);
     expect(u.role).toBe("mahasiswa");
@@ -121,7 +121,7 @@ describe("import mahasiswa: hasilnya langsung ikut alur UKT dan KRS", () => {
   it("mahasiswa hasil import terkunci sampai UKT lunas (aturan C1 berlaku)", async () => {
     const { operator, inst } = await setup();
     await importMahasiswa(operator, await bacaFile("m.csv", csv("S001,Ani,ani@contoh.test,Informatika,2026,4500000")));
-    const [u] = await db.select().from(users).where(eq(users.email, "ani@contoh.test"));
+    const [u] = await dbAdmin.select().from(users).where(eq(users.email, "ani@contoh.test"));
 
     const akses = await statusAksesKrs({ institusiId: inst.id, userId: u.id, role: "mahasiswa" });
     expect(akses.terbuka).toBe(false);
@@ -132,7 +132,7 @@ describe("import mahasiswa: hasilnya langsung ikut alur UKT dan KRS", () => {
     const { operator, inst } = await setup();
     await buatKampus("ITBH");
     await importMahasiswa(operator, await bacaFile("m.csv", csv("S001,Ani,ani@contoh.test,Informatika,2026,4500000")));
-    const [m] = await db.select().from(mahasiswa);
+    const [m] = await dbAdmin.select().from(mahasiswa);
     expect(m.institusiId).toBe(inst.id);
   });
 
@@ -146,7 +146,7 @@ describe("import mahasiswa: hasilnya langsung ikut alur UKT dan KRS", () => {
 
   it("tanpa semester berjalan -> ditolak dengan pesan jelas", async () => {
     const { operator, sem } = await setup();
-    await db.execute(sql`UPDATE semester SET is_berjalan = false WHERE id = ${sem.id}`);
+    await dbAdmin.execute(sql`UPDATE semester SET is_berjalan = false WHERE id = ${sem.id}`);
     await expect(
       importMahasiswa(operator, await bacaFile("m.csv", csv("S001,Ani,ani@contoh.test,Informatika,2026,4500000"))),
     ).rejects.toMatchObject({ code: "tidak_ada_semester" });

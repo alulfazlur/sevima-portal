@@ -2,6 +2,12 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema";
 
+/**
+ * Klien APLIKASI. Terhubung sebagai peran `portal_app` (bukan superuser, tanpa
+ * BYPASSRLS) sehingga Row-Level Security berlaku. Semua akses data tenant HARUS
+ * lewat withTenant() (src/db/tenant.ts). Klien pemilik ada di ./admin dan tidak
+ * boleh dipakai di src/app, src/server, atau src/lib (dijaga oleh ESLint).
+ */
 const globalForDb = globalThis as unknown as { pgPool?: Pool };
 
 export const pool =
