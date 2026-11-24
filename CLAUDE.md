@@ -14,6 +14,7 @@ kampus (import mahasiswa + API key mitra), dan API read-only untuk mitra.
 - Setup: `npm run setup:env` → `docker compose up -d db` → `npm run db:migrate && npm run db:seed` → `npm run dev`.
 - Dua koneksi database: `DATABASE_ADMIN_URL` (pemilik, melewati RLS: migrasi/seed/test) dan `DATABASE_URL` (peran `portal_app`, tunduk RLS: aplikasi).
 - Test: `npm test` (butuh Postgres di `TEST_DATABASE_URL`, database harus bernama `*test*`).
+- E2E: `npm run e2e` (Playwright; database khusus `sevima_e2e`, server :3100). Pertama kali: `npx playwright install chromium`.
 - Semua perintah ada di README.md.
 
 ## Arsitektur singkat
@@ -67,6 +68,7 @@ UI tidak berisi aturan bisnis; semua aturan ada di `src/server`.
 - Jangan menulis secret (HMAC, SESSION_PASSWORD, API key) ke repositori, log, atau jawaban. Jangan membaca atau
   mencetak isi `.env`; hanya `.env.example`.
 - Jangan membuat branch, commit, push, atau PR kecuali diminta pemilik repositori.
-- Jangan menjalankan test terhadap database selain `*test*` (test memakai `TRUNCATE`).
+- Jangan menjalankan test terhadap database selain `*test*`, atau e2e terhadap selain `sevima_e2e` (keduanya memakai `TRUNCATE`).
+- Jangan menambah `retries` pada e2e atau membuat spec bergantung pada urutan/akun yang dipakai spec lain.
 - Jangan menghapus atau melemahkan test isolasi, kuota, idempotensi, dan syarat lunas agar test "hijau".
 - Jangan mengaktifkan kembali Cache Components tanpa membaca DECISIONS.md.

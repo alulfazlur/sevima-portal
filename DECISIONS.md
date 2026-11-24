@@ -132,9 +132,11 @@ Urutan pengerjaan dan alasannya:
 5. **Opsional 2 (API mitra)** sebelum **Opsional 1 (import)**, karena soal menyatakan Opsional 2 tetap dinilai
    tanpa Opsional 1. Keduanya selesai dengan test.
 6. Dokumen (README, CLAUDE, AI_NOTES, DECISIONS) dan Docker Compose.
+7. Iterasi lanjutan: **RLS** (lapisan ketiga isolasi tenant) dan **test e2e Playwright** untuk alur bayar → KRS
+   (termasuk ponsel). E2E memakai database dan folder build terpisah agar aman dijalankan berdampingan dengan dev.
 
 **Sengaja tidak dikerjakan:** bentrok jadwal, rate limiting (login dan API mitra), ganti kata sandi,
-enkripsi kolom secret, test end-to-end browser. Waitlist, prasyarat, cicilan, rekonsiliasi, dan gateway
+enkripsi kolom secret. Waitlist, prasyarat, cicilan, rekonsiliasi, dan gateway
 sungguhan memang di luar cakupan soal.
 
 ## Keputusan kecil lain
