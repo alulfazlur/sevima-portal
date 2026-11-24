@@ -1,36 +1,218 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Portal Akademik Terpadu (UKT + KRS)
 
-## Getting Started
+Aplikasi web fullstack multi-kampus: mahasiswa membayar UKT lewat mock payment gateway, webhook memperbarui
+status tagihan, dan KRS hanya terbuka bila UKT semester berjalan **lunas**. Dibuat untuk Tes Teknis
+Software Engineer SEVIMA ("Project MT").
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router, TypeScript) · shadcn/ui + Tailwind v4 · PostgreSQL · Drizzle ORM · Zod · iron-session · Vitest.
+
+Dokumen lain: [DECISIONS.md](DECISIONS.md) (keputusan teknis dan prioritas) · [CLAUDE.md](CLAUDE.md) (konteks untuk AI) · [AI_NOTES.md](AI_NOTES.md).
+
+## Menjalankan
+
+### Opsi A: Docker Compose (dianjurkan)
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run setup:env          # membuat .env berisi secret acak (butuh Node 20+, tanpa npm install)
+docker compose up --build  # db + app; migrasi dan seed berjalan otomatis
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka <http://localhost:3000>.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Opsi B: lokal (Node 22+, Postgres dari Compose)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+npm run setup:env
+docker compose up -d db    # Postgres di localhost:5432 (database sevima dan sevima_test)
+npm run db:migrate
+npm run db:seed            # idempoten; tambah --reset untuk mengosongkan lalu mengisi ulang
+npm run dev
+```
 
-## Learn More
+### Secret HMAC dari penyelenggara tes
 
-To learn more about Next.js, take a look at the following resources:
+Secret HMAC asli dikirim terpisah lewat email dan **tidak ada di repositori**. Isi di `.env`:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+HMAC_SECRET_UCD=<secret institusi UCD>
+HMAC_SECRET_ITBH=<secret institusi ITBH>
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+lalu jalankan `npm run db:seed` (menyinkronkan secret ke tabel `institusi` tanpa menghapus data lain). Dengan
+Docker: ubah `.env` lalu `docker compose up -d --build app`. `npm run setup:env` mengisi nilai acak bila belum ada,
+sehingga aplikasi tetap bisa dicoba dengan mock gateway bawaan.
 
-## Deploy on Vercel
+## Akun demo
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Kata sandi semua akun: `demo12345`. Halaman login menampilkan tombol isi-otomatis (aktif di development, atau
+bila `SHOW_DEMO_ACCOUNTS=true`).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Institusi | Role | Email | Keterangan |
+|---|---|---|---|
+| UCD | Mahasiswa | `mhs1@ucd.test` | UKT **lunas** (bisa langsung KRS) |
+| UCD | Mahasiswa | `mhs2@ucd.test` | UKT belum bayar |
+| UCD | Mahasiswa | `mhs3@ucd.test` | UKT kedaluwarsa |
+| UCD | Mahasiswa | `mhs4@ucd.test` | UKT belum bayar |
+| UCD | Admin Keuangan | `keuangan@ucd.test` | |
+| UCD | Admin Akademik | `akademik@ucd.test` | |
+| UCD | Operator | `operator@ucd.test` | import mahasiswa + API key mitra |
+| ITBH | (sama) | `mhs1..4@itbh.test`, `keuangan@itbh.test`, `akademik@itbh.test`, `operator@itbh.test` | institusi kedua |
+
+Kedua institusi sengaja memakai nomor tagihan dan NIM yang sama (`UKT-2026-0001`, `2026001`, ...) untuk
+menunjukkan bahwa keunikan hanya berlaku di dalam satu institusi. Kelas `*105` berkuota 2 dan `*106` berkuota 1
+untuk mencoba kuota penuh.
+
+## Alur uji cepat
+
+1. Masuk sebagai `mhs2@ucd.test` → **Tagihan** → *Bayar sekarang* → di halaman mock gateway klik **Bayar**.
+2. Kembali ke portal: status **Lunas**, tab **Kelas** kini terbuka. Sebelum bayar, tab itu menampilkan alasan terkunci.
+3. Ambil kelas, lihat **KRS saya** (total SKS), batalkan satu kelas.
+4. Masuk sebagai `keuangan@ucd.test` → daftar tagihan UCD, filter status. Data ITBH tidak tampil.
+5. Masuk sebagai `akademik@ucd.test` → tambah/ubah kelas dan atur periode KRS.
+
+## Bagian yang dikerjakan
+
+| Bagian | Status |
+|---|---|
+| A1 Tagihan UKT + bayar lewat mock gateway | ✅ |
+| A2 Webhook (belum bayar / lunas / kedaluwarsa) | ✅ HMAC per institusi, idempoten, audit |
+| A3 Admin keuangan: daftar tagihan + filter status | ✅ |
+| B1 Admin akademik: kelas (kuota, hari, jam) + periode KRS | ✅ |
+| B2 Mahasiswa: daftar kelas + sisa kuota, ambil/batal, KRS + total SKS | ✅ |
+| C1 KRS hanya bila UKT lunas (di server) + alasan terkunci jelas | ✅ |
+| Opsional 1: import mahasiswa CSV/Excel dengan validasi per baris | ✅ |
+| Opsional 2: API mitra read-only dengan API key per mitra | ✅ |
+
+## Mock payment gateway
+
+Ada di dalam aplikasi (`/mock-gateway/pay/<referensi>`), terpisah secara logika dari aplikasi: aplikasi hanya
+bergantung pada interface `PaymentGateway` (`src/server/gateway.ts`). Aktif di development, atau bila
+`MOCK_GATEWAY_ENABLED=true`.
+
+**Memulai pembayaran:** tombol *Bayar sekarang* membuat charge dan mengarahkan ke halaman mock gateway.
+
+**Memicu webhook** (tiga cara):
+- Tombol di halaman mock gateway: **Bayar** (`payment.success`) atau **Kedaluwarsakan** (`payment.expired`).
+  Centang *event_id tetap* lalu klik dua kali untuk melihat respons `duplikat`.
+- CLI:
+  ```bash
+  npm run gateway:send -- --institusi UCD --nomor UKT-2026-0002 --event payment.success
+  npm run gateway:send -- --institusi UCD --nomor UKT-2026-0002 --event payment.success --event-id evt-1   # ulangi => duplikat
+  npm run gateway:send -- --institusi UCD --nomor UKT-2026-0004 --event payment.success --jumlah 1000      # anomali
+  npm run gateway:send -- --institusi UCD --nomor UKT-2026-0003 --bad-signature                            # 401
+  ```
+- `curl` manual (lihat di bawah).
+
+**Endpoint:** `POST /api/webhooks/gateway`
+
+| Header | Nilai |
+|---|---|
+| `Content-Type` | `application/json` |
+| `X-Signature` | `hex(HMAC-SHA256(secret_institusi, raw_body))`; awalan `sha256=` juga diterima |
+
+**Payload:**
+
+```json
+{
+  "event_id": "evt_8f3a...",
+  "event": "payment.success",
+  "institusi": "UCD",
+  "nomor_tagihan": "UKT-2026-0002",
+  "jumlah": 5000000,
+  "occurred_at": "2026-11-24T09:30:00.000Z"
+}
+```
+
+`event` ∈ {`payment.success`, `payment.expired`}. `jumlah` dan `occurred_at` opsional; bila `jumlah` ada
+dan berbeda dari tagihan, event dicatat sebagai `anomali` dan status tidak berubah.
+
+```bash
+BODY='{"event_id":"evt_1","event":"payment.success","institusi":"UCD","nomor_tagihan":"UKT-2026-0002"}'
+SIG=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$HMAC_SECRET_UCD" | awk '{print $NF}')
+curl -i -X POST http://localhost:3000/api/webhooks/gateway \
+  -H 'Content-Type: application/json' -H "X-Signature: $SIG" -d "$BODY"
+```
+
+**Respons:**
+
+| HTTP | Arti |
+|---|---|
+| 200 `{"hasil":"diproses"}` | status tagihan diperbarui |
+| 200 `{"hasil":"duplikat"}` | `event_id` sudah pernah diproses; tidak ada efek |
+| 200 `{"hasil":"diabaikan"}` | tagihan tak dikenal, event tak dikenal, atau transisi tak berlaku (mis. `expired` setelah `lunas`) |
+| 200 `{"hasil":"anomali"}` | jumlah tidak cocok; status tidak diubah |
+| 400 | body bukan JSON / skema tidak sesuai |
+| 401 | signature salah **atau** institusi tidak dikenal (sengaja sama) |
+| 413 | body > 64 KB |
+| 500 | galat internal; aman diulang (idempoten) |
+
+Setiap notifikasi, termasuk yang ditolak, dicatat di tabel `webhook_events` beserta raw body.
+
+## Import mahasiswa (Opsional 1)
+
+Masuk sebagai operator → **Import mahasiswa**. Format CSV atau XLSX (maks. 500 baris, 1 MB), kolom:
+
+```
+nim,nama,email,prodi,angkatan,ukt
+```
+
+Contoh: [`public/samples/import-mahasiswa.csv`](public/samples/import-mahasiswa.csv) (5 baris valid + 6 baris bermasalah:
+duplikat dalam file, email salah, nama kosong, angkatan tak masuk akal, UKT bukan angka, NIM sudah ada).
+Validasi **per baris**: baris valid masuk (satu transaksi), baris bermasalah dilaporkan dengan nomor baris dan alasan.
+Setiap mahasiswa yang masuk langsung mendapat akun dan tagihan UKT semester berjalan. Kata sandi sementara acak
+ditampilkan **sekali** untuk diunduh; server hanya menyimpan hash-nya.
+
+## API mitra (Opsional 2)
+
+Operator → **API mitra** → buat key (tampil sekali, bisa dicabut). Read-only, institusi ditentukan oleh key.
+
+```bash
+curl -H "Authorization: Bearer mk_..." "http://localhost:3000/api/v1/mahasiswa?limit=50"
+curl -H "Authorization: Bearer mk_..." "http://localhost:3000/api/v1/mahasiswa/2026001"
+```
+
+Header `X-API-Key: mk_...` juga diterima. Paginasi cursor: gunakan `next_cursor` sebagai `?cursor=`.
+Respons hanya memuat `nim, nama, prodi, angkatan, semester, ukt{nomor,status}, krs{totalSks,kelas[]}`.
+Tidak ada email, ID internal, jumlah tagihan, atau data akun.
+
+## Test
+
+```bash
+npm test          # Vitest melawan Postgres sungguhan (TEST_DATABASE_URL, harus bernama *test*)
+```
+
+88 test, mencakup:
+- **Syarat lunas sebelum KRS** (`tests/krs-lunas.test.ts`): belum bayar / kedaluwarsa / tanpa tagihan ditolak di server,
+  alur bayar → buka, webhook palsu tidak membuka KRS, periode tutup.
+- **Kuota** (`tests/kuota.test.ts`): 25 mahasiswa berebut 5 kursi paralel → tepat 5; klik ganda; rollback; CHECK constraint.
+- **Idempotensi webhook** (`tests/webhook.test.ts`): duplikat, 10 pengiriman paralel, event tak berurutan,
+  signature (secret institusi lain, raw body, `sha256=`), event palsu tak bisa memblokir `event_id` sah, audit lengkap.
+- **Isolasi antar-institusi** (`tests/tenant.test.ts`, `tests/apikeys.test.ts`): level service, FK komposit database, API mitra.
+- **Import** (`tests/import.test.ts`): validasi per baris, duplikat, CSV dan XLSX.
+- **Mock gateway** (`tests/gateway.test.ts`): referensi pembayaran bertanda tangan; referensi palsu atau yang diubah ditolak.
+
+Test aturan inti diuji juga dengan *mutation check*: mematikan aturan lunas, guard kuota, atau idempotensi
+membuat test yang relevan gagal.
+
+```bash
+npx tsc --noEmit   # tipe
+npm run lint
+```
+
+## Asumsi
+
+- Satu mahasiswa punya satu tagihan UKT per semester; hanya satu semester yang "berjalan" per institusi.
+- Format payload webhook mengikuti bagian *Mock payment gateway* di atas; bila dokumentasi gateway resmi berbeda,
+  yang perlu disesuaikan hanya `payloadSchema` di `src/server/webhook.ts`.
+- Input tanggal periode KRS dianggap WIB (UTC+7).
+- "Operator kampus" menangani import dan API key mitra.
+- Tagihan `kedaluwarsa` boleh dibayar ulang; bila pembayaran masuk, status menjadi `lunas`.
+- Bentrok jadwal antar kelas tidak diperiksa (tidak diminta soal).
+
+## Batasan yang diketahui
+
+Belum ada: rate limiting (login dan API mitra), ganti kata sandi, Row-Level Security, enkripsi kolom secret HMAC,
+test end-to-end browser. Lihat DECISIONS.md untuk alasannya. Paket `exceljs` (dipakai membaca XLSX) membawa
+peringatan `npm audit` tingkat moderate pada dependensi transitif `uuid`; dampaknya terhadap aplikasi ini belum
+dianalisis. Bila itu masalah, impor XLSX dapat dilepas dan cukup CSV.
