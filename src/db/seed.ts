@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { eq, sql } from "drizzle-orm";
-import { db, pool } from "./client";
+import { dbAdmin as db, adminPool as pool } from "./admin";
 import {
   institusi,
   kelas,
