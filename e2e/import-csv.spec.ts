@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { keHalaman, masuk, penggunaBaru } from "./helpers";
+import { goToPage, signIn, newUser } from "./helpers";
 
 test("operator mengimpor CSV contoh; mahasiswa hasil import bisa login dan terkunci sampai UKT lunas", async ({ page, browser }) => {
-  await masuk(page, "operator@ucd.test");
+  await signIn(page, "operator@ucd.test");
   await page.locator("input[type=file]").setInputFiles("public/samples/import-mahasiswa.csv");
   await page.getByRole("button", { name: "Validasi dan impor" }).click();
 
@@ -23,12 +23,12 @@ test("operator mengimpor CSV contoh; mahasiswa hasil import bisa login dan terku
   expect(m, "baris kredensial NIM 2026101").not.toBeNull();
   const [, email, sandi] = m!;
 
-  const baru = await penggunaBaru(browser);
+  const baru = await newUser(browser);
   const p2 = baru.page;
-  await masuk(p2, email, sandi);
+  await signIn(p2, email, sandi);
   await expect(p2.getByText("Rp 4.500.000")).toBeVisible();
   await expect(p2.getByText("Belum bayar", { exact: true })).toBeVisible();
-  await keHalaman(p2, "Kelas");
+  await goToPage(p2, "Kelas");
   await expect(p2.getByText("KRS masih terkunci")).toBeVisible();
   await baru.context.close();
 });

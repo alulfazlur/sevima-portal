@@ -2,16 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
-import { formatJam, formatTanggal, HARI_LABEL } from "@/lib/format";
-import { krsSaya, statusAksesKrs } from "@/server/krs";
-import { BatalButton } from "../client-parts";
+import { formatTime, formatDate, HARI_LABEL } from "@/lib/format";
+import { getMyEnrollment, getEnrollmentAccess } from "@/server/krs";
+import { DropButton } from "../client-parts";
 import { LockBanner } from "../lock-banner";
 
 export const metadata: Metadata = { title: "KRS saya" };
 
-export default async function KrsPage() {
+export default async function EnrollmentPage() {
   const { ctx } = await requireUser("mahasiswa");
-  const [akses, krs] = await Promise.all([statusAksesKrs(ctx), krsSaya(ctx)]);
+  const [akses, krs] = await Promise.all([getEnrollmentAccess(ctx), getMyEnrollment(ctx)]);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -20,7 +20,7 @@ export default async function KrsPage() {
         <h1 className="mt-2 text-4xl md:text-5xl">KRS saya</h1>
         {akses.periode && (
           <p className="mt-3 text-sm text-muted-foreground">
-            Periode KRS: {formatTanggal(akses.periode.mulai)} – {formatTanggal(akses.periode.selesai)}
+            Periode KRS: {formatDate(akses.periode.mulai)} – {formatDate(akses.periode.selesai)}
           </p>
         )}
       </header>
@@ -63,14 +63,14 @@ export default async function KrsPage() {
                 <p className="font-mono text-xs text-muted-foreground">{i.kode}</p>
                 <p className="mt-0.5 font-medium leading-snug">{i.mataKuliah}</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {HARI_LABEL[i.hari] ?? i.hari} · {formatJam(i.jamMulai)}–{formatJam(i.jamSelesai)}
+                  {HARI_LABEL[i.hari] ?? i.hari} · {formatTime(i.jamMulai)}–{formatTime(i.jamSelesai)}
                 </p>
               </div>
               <p className="shrink-0 text-right">
                 <span className="figure text-2xl">{i.sks}</span>
                 <span className="eyebrow ml-1">SKS</span>
               </p>
-              <BatalButton kelasId={i.kelasId} />
+              <DropButton kelasId={i.kelasId} />
             </li>
           ))}
         </ul>

@@ -3,14 +3,14 @@ import { withTenant } from "@/db/tenant";
 import { institusi, mahasiswa, semester, tagihan } from "@/db/schema";
 import { AppError, requireRole, type Ctx } from "./core";
 import { mockGateway } from "./gateway";
-import { getMahasiswa } from "./krs";
+import { getStudent } from "./krs";
 
 export type StatusTagihan = "belum_bayar" | "lunas" | "kedaluwarsa";
 
 /** Tagihan UKT semester berjalan milik mahasiswa yang login. */
-export async function tagihanSaya(ctx: Ctx) {
+export async function getMyInvoice(ctx: Ctx) {
   return withTenant(ctx.institusiId, async (tx) => {
-    const m = await getMahasiswa(tx, ctx);
+    const m = await getStudent(tx, ctx);
     const [row] = await tx
       .select({
         id: tagihan.id,
@@ -36,10 +36,10 @@ export async function tagihanSaya(ctx: Ctx) {
 }
 
 /** Memulai pembayaran lewat gateway; mengembalikan URL halaman bayar. */
-export async function mulaiPembayaran(ctx: Ctx, tagihanId: string) {
+export async function startPayment(ctx: Ctx, tagihanId: string) {
   // 1) baca (transaksi singkat)
   const { t, kode } = await withTenant(ctx.institusiId, async (tx) => {
-    const m = await getMahasiswa(tx, ctx);
+    const m = await getStudent(tx, ctx);
     const [t] = await tx
       .select()
       .from(tagihan)
@@ -78,7 +78,7 @@ export async function mulaiPembayaran(ctx: Ctx, tagihanId: string) {
 const PAGE_SIZE = 25;
 
 /** Admin keuangan: tagihan milik institusinya saja, dengan filter status. */
-export async function daftarTagihanInstitusi(
+export async function listInstitutionInvoices(
   ctx: Ctx,
   opts: { status?: StatusTagihan; q?: string; page?: number } = {},
 ) {
@@ -136,7 +136,7 @@ export async function daftarTagihanInstitusi(
 }
 
 /** Ringkasan jumlah tagihan per status untuk institusi pengguna. */
-export async function ringkasanTagihan(ctx: Ctx) {
+export async function getInvoiceSummary(ctx: Ctx) {
   requireRole(ctx, "admin_keuangan");
   const rows = await withTenant(ctx.institusiId, (tx) =>
     tx

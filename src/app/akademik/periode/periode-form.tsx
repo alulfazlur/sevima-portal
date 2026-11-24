@@ -6,9 +6,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { simpanPeriodeAction } from "../actions";
+import { savePeriodAction } from "../actions";
 
-export function PeriodeForm({
+export function PeriodForm({
   semesterId,
   mulai,
   selesai,
@@ -24,7 +24,7 @@ export function PeriodeForm({
     <form
       action={(fd) =>
         start(async () => {
-          const r = await simpanPeriodeAction(fd);
+          const r = await savePeriodAction(fd);
           if (r.ok) toast.success(r.message);
           else toast.error(r.error);
         })

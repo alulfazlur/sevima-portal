@@ -7,7 +7,7 @@ const NAV: NavItem[] = [
   { href: "/akademik/periode", label: "Periode KRS", icon: "periode" },
 ];
 
-export default async function AkademikLayout({ children }: LayoutProps<"/akademik">) {
+export default async function AcademicLayout({ children }: LayoutProps<"/akademik">) {
   const { user } = await requireUser("admin_akademik");
   return (
     <AppShell user={user} nav={NAV}>

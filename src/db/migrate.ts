@@ -1,8 +1,8 @@
 import { adminPool } from "./admin";
-import { jalankanMigrasi } from "./setup";
+import { runMigrations } from "./setup";
 
 async function main() {
-  await jalankanMigrasi(adminPool);
+  await runMigrations(adminPool);
   await adminPool.end();
   console.log("Migrasi selesai (peran aplikasi portal_app siap).");
 }

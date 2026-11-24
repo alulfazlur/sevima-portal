@@ -3,21 +3,21 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { adminPool, dbAdmin } from "@/db/admin";
 import { db } from "@/db/client";
 import {
-  cariInstitusiByKode,
-  cariUserByEmail,
-  emailSudahDipakai,
-  periksaPeranTanpaBypass,
+  findInstitutionByCode,
+  findUserByEmail,
+  findTakenEmails,
+  assertRoleWithoutBypass,
   withTenant,
 } from "@/db/tenant";
-import { buatApiKey } from "@/server/apikeys";
-import { ambilKelas } from "@/server/krs";
-import { prosesWebhook } from "@/server/webhook";
+import { createApiKey } from "@/server/apikeys";
+import { enrollInClass } from "@/server/krs";
+import { processWebhook } from "@/server/webhook";
 import {
-  buatKampus,
-  buatKelas,
-  buatMahasiswa,
-  buatTagihan,
-  buatUser,
+  seedCampus,
+  seedClass,
+  seedStudent,
+  seedInvoice,
+  seedUser,
   resetDb,
 } from "./helpers";
 
@@ -27,33 +27,33 @@ const TABEL_TENANT = [
 ] as const;
 
 /** Dua kampus dengan SEMUA tabel terisi (termasuk krs_item, api_keys, webhook_events). */
-async function duaKampusPenuh() {
-  const a = await buatKampus("UCD");
-  const b = await buatKampus("ITBH");
-  const mA = await buatMahasiswa(a.inst.id, "A001");
-  const mB = await buatMahasiswa(b.inst.id, "B001");
-  await buatTagihan(a.inst.id, mA.mahasiswa.id, a.sem.id, { nomor: "UKT-1", status: "lunas" });
-  await buatTagihan(b.inst.id, mB.mahasiswa.id, b.sem.id, { nomor: "UKT-1", status: "lunas" });
-  const kA = await buatKelas(a.inst.id, a.sem.id, { kode: "MK-A" });
-  const kB = await buatKelas(b.inst.id, b.sem.id, { kode: "MK-B" });
-  await ambilKelas(mA.ctx, kA.id);
-  await ambilKelas(mB.ctx, kB.id);
-  const opA = await buatUser(a.inst.id, "operator");
-  const opB = await buatUser(b.inst.id, "operator");
-  await buatApiKey(opA, "Mitra A");
-  await buatApiKey(opB, "Mitra B");
+async function twoFullCampuses() {
+  const a = await seedCampus("UCD");
+  const b = await seedCampus("ITBH");
+  const mA = await seedStudent(a.inst.id, "A001");
+  const mB = await seedStudent(b.inst.id, "B001");
+  await seedInvoice(a.inst.id, mA.mahasiswa.id, a.sem.id, { nomor: "UKT-1", status: "lunas" });
+  await seedInvoice(b.inst.id, mB.mahasiswa.id, b.sem.id, { nomor: "UKT-1", status: "lunas" });
+  const kA = await seedClass(a.inst.id, a.sem.id, { kode: "MK-A" });
+  const kB = await seedClass(b.inst.id, b.sem.id, { kode: "MK-B" });
+  await enrollInClass(mA.ctx, kA.id);
+  await enrollInClass(mB.ctx, kB.id);
+  const opA = await seedUser(a.inst.id, "operator");
+  const opB = await seedUser(b.inst.id, "operator");
+  await createApiKey(opA, "Mitra A");
+  await createApiKey(opB, "Mitra B");
   for (const k of [a, b]) {
     const raw = JSON.stringify({ event_id: `e-${k.inst.kode}`, event: "payment.success", institusi: k.inst.kode, nomor_tagihan: "UKT-1" });
     const { signPayload } = await import("@/server/webhook");
-    await prosesWebhook(raw, signPayload(k.inst.secret, raw));
+    await processWebhook(raw, signPayload(k.inst.secret, raw));
   }
   return { a, b, mA, mB, kA, kB };
 }
 
-const hitung = (rows: { n: number }[]) => rows[0].n;
+const firstCount = (rows: { n: number }[]) => rows[0].n;
 
 /** Drizzle membungkus galat Postgres ("Failed query"); pesan aslinya ada di `cause`. */
-async function ditolakOlehRls(p: Promise<unknown>) {
+async function expectRlsRejection(p: Promise<unknown>) {
   try {
     await p;
   } catch (e) {
@@ -75,9 +75,9 @@ describe("RLS: peran dan konfigurasi", () => {
   });
 
   it("pengaman menolak koneksi superuser/BYPASSRLS, dan menerima portal_app", async () => {
-    await expect(periksaPeranTanpaBypass(adminPool)).rejects.toThrow(/melewati Row-Level Security/);
+    await expect(assertRoleWithoutBypass(adminPool)).rejects.toThrow(/melewati Row-Level Security/);
     const { pool } = await import("@/db/client");
-    await expect(periksaPeranTanpaBypass(pool)).resolves.toBeUndefined();
+    await expect(assertRoleWithoutBypass(pool)).resolves.toBeUndefined();
   });
 
   it("RLS aktif DAN dipaksa (FORCE) di semua tabel bertenant serta institusi", async () => {
@@ -108,19 +108,19 @@ describe("RLS: peran dan konfigurasi", () => {
 
 describe("RLS: fail-closed tanpa konteks tenant", () => {
   it("tanpa withTenant, SEMUA tabel tampak kosong walau datanya ada", async () => {
-    await duaKampusPenuh();
+    await twoFullCampuses();
     for (const t of [...TABEL_TENANT, "institusi"]) {
       const r = await db.execute<{ n: number }>(sql.raw(`select count(*)::int as n from ${t}`));
-      expect(hitung(r.rows), t).toBe(0);
+      expect(firstCount(r.rows), t).toBe(0);
     }
     // Pembanding: klien admin melihat datanya, jadi kosongnya berasal dari RLS, bukan dari data.
     const admin = await dbAdmin.execute<{ n: number }>(sql`select count(*)::int as n from tagihan`);
-    expect(hitung(admin.rows)).toBe(2);
+    expect(firstCount(admin.rows)).toBe(2);
   });
 
   it("tanpa konteks, INSERT ditolak oleh kebijakan", async () => {
-    const { a } = await duaKampusPenuh();
-    await ditolakOlehRls(
+    const { a } = await twoFullCampuses();
+    await expectRlsRejection(
       db.execute(sql`insert into kelas (institusi_id, semester_id, kode, mata_kuliah, sks, kuota, hari, jam_mulai, jam_selesai)
         values (${a.inst.id}, ${a.sem.id}, 'X', 'X', 3, 10, 'senin', '08:00', '09:00')`),
     );
@@ -129,7 +129,7 @@ describe("RLS: fail-closed tanpa konteks tenant", () => {
 
 describe("RLS: isolasi walau query LUPA memfilter institusi", () => {
   it("SELECT tanpa WHERE hanya mengembalikan baris tenant sendiri, di semua tabel", async () => {
-    const { a } = await duaKampusPenuh();
+    const { a } = await twoFullCampuses();
     await withTenant(a.inst.id, async (tx) => {
       for (const t of TABEL_TENANT) {
         const r = await tx.execute<{ institusi_id: string }>(
@@ -141,9 +141,9 @@ describe("RLS: isolasi walau query LUPA memfilter institusi", () => {
   });
 
   it("UPDATE dan DELETE tanpa WHERE hanya menyentuh baris tenant sendiri", async () => {
-    const { a, b } = await duaKampusPenuh();
-    await buatKelas(a.inst.id, a.sem.id, { kode: "A-2" });
-    await buatKelas(b.inst.id, b.sem.id, { kode: "B-2" });
+    const { a, b } = await twoFullCampuses();
+    await seedClass(a.inst.id, a.sem.id, { kode: "A-2" });
+    await seedClass(b.inst.id, b.sem.id, { kode: "B-2" });
 
     const upd = await withTenant(a.inst.id, (tx) => tx.execute(sql`update kelas set kuota = 77`));
     expect(upd.rowCount).toBe(2); // 2 kelas milik A saja
@@ -159,8 +159,8 @@ describe("RLS: isolasi walau query LUPA memfilter institusi", () => {
   });
 
   it("menulis baris dengan institusi_id milik tenant LAIN ditolak", async () => {
-    const { a, b } = await duaKampusPenuh();
-    await ditolakOlehRls(
+    const { a, b } = await twoFullCampuses();
+    await expectRlsRejection(
       withTenant(a.inst.id, (tx) =>
         tx.execute(sql`insert into kelas (institusi_id, semester_id, kode, mata_kuliah, sks, kuota, hari, jam_mulai, jam_selesai)
           values (${b.inst.id}, ${b.sem.id}, 'CURANG', 'X', 3, 10, 'senin', '08:00', '09:00')`),
@@ -169,14 +169,14 @@ describe("RLS: isolasi walau query LUPA memfilter institusi", () => {
   });
 
   it("memindahkan baris ke tenant lain lewat UPDATE ditolak (WITH CHECK)", async () => {
-    const { a, b } = await duaKampusPenuh();
+    const { a, b } = await twoFullCampuses();
     await expect(
       withTenant(a.inst.id, (tx) => tx.execute(sql`update kelas set institusi_id = ${b.inst.id}`)),
     ).rejects.toThrow();
   });
 
   it("tenant tidak bisa membaca secret HMAC institusi lain, dan tidak bisa mengubah institusi", async () => {
-    const { a, b } = await duaKampusPenuh();
+    const { a, b } = await twoFullCampuses();
     await withTenant(a.inst.id, async (tx) => {
       const r = await tx.execute<{ kode: string; hmac_secret: string }>(sql`select kode, hmac_secret from institusi`);
       expect(r.rows.map((x) => x.kode)).toEqual(["UCD"]);
@@ -190,19 +190,19 @@ describe("RLS: isolasi walau query LUPA memfilter institusi", () => {
 
 describe("RLS: konteks tenant tidak bocor antar transaksi/koneksi", () => {
   it("konteks bersifat lokal-transaksi: setelah selesai, koneksi kembali tanpa tenant", async () => {
-    const { a } = await duaKampusPenuh();
+    const { a } = await twoFullCampuses();
     await withTenant(a.inst.id, async (tx) => {
       const r = await tx.execute<{ n: number }>(sql`select count(*)::int as n from tagihan`);
-      expect(hitung(r.rows)).toBe(1);
+      expect(firstCount(r.rows)).toBe(1);
     });
     const sesudah = await db.execute<{ v: string | null }>(sql`select current_setting('app.institusi_id', true) as v`);
     expect([null, ""]).toContain(sesudah.rows[0].v);
     const r = await db.execute<{ n: number }>(sql`select count(*)::int as n from tagihan`);
-    expect(hitung(r.rows)).toBe(0);
+    expect(firstCount(r.rows)).toBe(0);
   });
 
   it("40 request bergantian tenant A/B/tanpa tenant di pool yang sama tidak saling melihat data", async () => {
-    const { a, b } = await duaKampusPenuh();
+    const { a, b } = await twoFullCampuses();
     const hasil = await Promise.all(
       Array.from({ length: 40 }, (_, i) => {
         const q = sql`select institusi_id from tagihan`;
@@ -224,36 +224,36 @@ describe("RLS: konteks tenant tidak bocor antar transaksi/koneksi", () => {
 });
 
 describe("RLS: fungsi pencarian pra-tenant dan audit webhook", () => {
-  it("cariUserByEmail hanya mengembalikan kolom yang diperlukan dan hanya satu pengguna", async () => {
-    const { mA } = await duaKampusPenuh();
+  it("findUserByEmail hanya mengembalikan kolom yang diperlukan dan hanya satu pengguna", async () => {
+    const { mA } = await twoFullCampuses();
     const { rows } = await dbAdmin.execute<{ email: string }>(sql`select email from users where id = ${mA.ctx.userId}`);
-    const u = await cariUserByEmail(rows[0].email);
+    const u = await findUserByEmail(rows[0].email);
     expect(Object.keys(u!).sort()).toEqual(["email", "id", "institusi_id", "nama", "password_hash", "role"]);
-    expect(await cariUserByEmail("tidak-ada@contoh.test")).toBeUndefined();
+    expect(await findUserByEmail("tidak-ada@contoh.test")).toBeUndefined();
   });
 
-  it("emailSudahDipakai melihat lintas institusi, tetapi hanya mengembalikan email yang diminta", async () => {
-    const { mB } = await duaKampusPenuh();
+  it("findTakenEmails melihat lintas institusi, tetapi hanya mengembalikan email yang diminta", async () => {
+    const { mB } = await twoFullCampuses();
     const { rows } = await dbAdmin.execute<{ email: string }>(sql`select email from users where id = ${mB.ctx.userId}`);
-    const hasil = await emailSudahDipakai([rows[0].email, "bebas@contoh.test", 'ti"ck@contoh.test']);
+    const hasil = await findTakenEmails([rows[0].email, "bebas@contoh.test", 'ti"ck@contoh.test']);
     expect([...hasil]).toEqual([rows[0].email]);
-    expect(await emailSudahDipakai([])).toEqual(new Set());
+    expect(await findTakenEmails([])).toEqual(new Set());
   });
 
-  it("cariInstitusiByKode untuk webhook mengembalikan secret hanya lewat fungsi ini", async () => {
-    const { b } = await duaKampusPenuh();
-    expect((await cariInstitusiByKode("ITBH"))?.hmac_secret).toBe(b.inst.secret);
-    expect(await cariInstitusiByKode("XXX")).toBeUndefined();
+  it("findInstitutionByCode untuk webhook mengembalikan secret hanya lewat fungsi ini", async () => {
+    const { b } = await twoFullCampuses();
+    expect((await findInstitutionByCode("ITBH"))?.hmac_secret).toBe(b.inst.secret);
+    expect(await findInstitutionByCode("XXX")).toBeUndefined();
   });
 
   it("audit webhook tanpa institusi bisa DITULIS tetapi tidak terbaca tenant mana pun", async () => {
-    const { a } = await duaKampusPenuh();
-    await prosesWebhook("bukan json", "x");
+    const { a } = await twoFullCampuses();
+    await processWebhook("bukan json", "x");
     const admin = await dbAdmin.execute<{ n: number }>(sql`select count(*)::int as n from webhook_events where institusi_id is null`);
-    expect(hitung(admin.rows)).toBe(1);
+    expect(firstCount(admin.rows)).toBe(1);
     await withTenant(a.inst.id, async (tx) => {
       const r = await tx.execute<{ n: number }>(sql`select count(*)::int as n from webhook_events where institusi_id is null`);
-      expect(hitung(r.rows)).toBe(0);
+      expect(firstCount(r.rows)).toBe(0);
     });
   });
 });

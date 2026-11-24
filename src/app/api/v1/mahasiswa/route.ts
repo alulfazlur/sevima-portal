@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { autentikasiApiKey, dataMitra } from "@/server/apikeys";
-import { ambilKey, tanpaCache, tidakSah } from "@/server/partner";
+import { authenticateApiKey, getPartnerData } from "@/server/apikeys";
+import { extractApiKey, tanpaCache, unauthorizedResponse } from "@/server/partner";
 
 const query = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -15,8 +15,8 @@ const query = z.object({
  *   Authorization: Bearer mk_...
  */
 export async function GET(request: Request) {
-  const auth = await autentikasiApiKey(ambilKey(request));
-  if (!auth) return tidakSah();
+  const auth = await authenticateApiKey(extractApiKey(request));
+  if (!auth) return unauthorizedResponse();
 
   const parsed = query.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!parsed.success) {
@@ -26,6 +26,6 @@ export async function GET(request: Request) {
     );
   }
 
-  const { data, nextCursor } = await dataMitra(auth.institusiId, parsed.data);
+  const { data, nextCursor } = await getPartnerData(auth.institusiId, parsed.data);
   return Response.json({ data, next_cursor: nextCursor }, { headers: tanpaCache });
 }

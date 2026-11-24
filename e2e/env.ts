@@ -5,21 +5,21 @@ import "dotenv/config";
  * `seed --reset` (TRUNCATE): tidak boleh pernah menunjuk ke database development.
  */
 export const E2E_DB = "sevima_e2e";
-export const E2E_PORT = 3100;
+export const E2E_PORT = Number(process.env.E2E_PORT ?? 3100);
 export const E2E_URL = `http://localhost:${E2E_PORT}`;
 
-function butuh(nama: string): string {
+function requireEnv(nama: string): string {
   const v = process.env[nama];
   if (!v) throw new Error(`${nama} belum diatur. Jalankan \`npm run setup:env\`.`);
   return v;
 }
 
-const admin = new URL(butuh("DATABASE_ADMIN_URL"));
+const admin = new URL(requireEnv("DATABASE_ADMIN_URL"));
 admin.pathname = `/${E2E_DB}`;
 
 const app = new URL(admin);
 app.username = "portal_app";
-app.password = butuh("APP_DB_PASSWORD");
+app.password = requireEnv("APP_DB_PASSWORD");
 
 export const E2E_ADMIN_URL = admin.toString();
 export const E2E_APP_URL = app.toString();

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
-import { formatTanggalJam } from "@/lib/format";
-import { daftarApiKey } from "@/server/apikeys";
-import { BuatKeyForm, CabutButton } from "./keys-panel";
+import { formatDateTime } from "@/lib/format";
+import { listApiKeys } from "@/server/apikeys";
+import { CreateKeyForm, RevokeButton } from "./keys-panel";
 
 export const metadata: Metadata = { title: "API mitra" };
 
 export default async function ApiKeysPage() {
   const { ctx } = await requireUser("operator");
-  const keys = await daftarApiKey(ctx);
+  const keys = await listApiKeys(ctx);
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -26,7 +26,7 @@ export default async function ApiKeysPage() {
       </header>
 
       <div className="rise" style={{ "--i": 1 } as React.CSSProperties}>
-        <BuatKeyForm />
+        <CreateKeyForm />
       </div>
 
       <div className="rise overflow-hidden rounded-xl border bg-card" style={{ "--i": 2 } as React.CSSProperties}>
@@ -53,13 +53,13 @@ export default async function ApiKeysPage() {
                   <tr key={k.id} className={k.revokedAt ? "text-muted-foreground" : undefined}>
                     <td className="px-4 py-3 font-medium">{k.namaMitra}</td>
                     <td className="px-4 py-3 font-mono text-xs">{k.prefix}…</td>
-                    <td className="px-4 py-3">{formatTanggalJam(k.createdAt)}</td>
-                    <td className="px-4 py-3">{k.lastUsedAt ? formatTanggalJam(k.lastUsedAt) : "Belum pernah"}</td>
+                    <td className="px-4 py-3">{formatDateTime(k.createdAt)}</td>
+                    <td className="px-4 py-3">{k.lastUsedAt ? formatDateTime(k.lastUsedAt) : "Belum pernah"}</td>
                     <td className="px-4 py-3 text-right">
                       {k.revokedAt ? (
                         <span className="text-xs font-medium text-expired">Dicabut</span>
                       ) : (
-                        <CabutButton id={k.id} nama={k.namaMitra} />
+                        <RevokeButton id={k.id} nama={k.namaMitra} />
                       )}
                     </td>
                   </tr>

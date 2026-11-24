@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
-import { daftarPeriode, daftarSemester } from "@/server/akademik";
-import { PeriodeForm } from "./periode-form";
+import { listPeriods, listSemesters } from "@/server/akademik";
+import { PeriodForm } from "./periode-form";
 
 export const metadata: Metadata = { title: "Periode KRS" };
 
 /** Date -> "YYYY-MM-DDTHH:mm" di zona WIB, untuk <input type="datetime-local">. */
-const keWib = (d: Date) => d.toLocaleString("sv-SE", { timeZone: "Asia/Jakarta" }).slice(0, 16).replace(" ", "T");
+const toWib = (d: Date) => d.toLocaleString("sv-SE", { timeZone: "Asia/Jakarta" }).slice(0, 16).replace(" ", "T");
 
-export default async function PeriodePage() {
+export default async function PeriodsPage() {
   const { ctx } = await requireUser("admin_akademik");
-  const [semesters, periode] = await Promise.all([daftarSemester(ctx), daftarPeriode(ctx)]);
+  const [semesters, periode] = await Promise.all([listSemesters(ctx), listPeriods(ctx)]);
   const bySemester = new Map(periode.map((p) => [p.semesterId, p]));
 
   return (
@@ -40,10 +40,10 @@ export default async function PeriodePage() {
                   {!p && " · belum ada periode"}
                 </p>
               </div>
-              <PeriodeForm
+              <PeriodForm
                 semesterId={s.id}
-                mulai={p ? keWib(p.mulai) : undefined}
-                selesai={p ? keWib(p.selesai) : undefined}
+                mulai={p ? toWib(p.mulai) : undefined}
+                selesai={p ? toWib(p.selesai) : undefined}
               />
             </li>
           );

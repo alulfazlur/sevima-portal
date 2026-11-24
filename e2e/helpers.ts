@@ -4,7 +4,7 @@ import { E2E_URL } from "./env";
 export const SANDI = "demo12345";
 
 /** Masuk lewat formulir login sungguhan. */
-export async function masuk(page: Page, email: string, sandi = SANDI) {
+export async function signIn(page: Page, email: string, sandi = SANDI) {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Kata sandi", { exact: true }).fill(sandi);
@@ -13,7 +13,7 @@ export async function masuk(page: Page, email: string, sandi = SANDI) {
 }
 
 /** Pindah halaman lewat navigasi (bilah bawah di ponsel, tab di desktop). */
-export async function keHalaman(page: Page, nama: "Tagihan" | "Kelas" | "KRS saya") {
+export async function goToPage(page: Page, nama: "Tagihan" | "Kelas" | "KRS saya") {
   await page
     .getByRole("navigation", { name: "Navigasi utama" })
     .getByRole("link", { name: nama })
@@ -21,10 +21,10 @@ export async function keHalaman(page: Page, nama: "Tagihan" | "Kelas" | "KRS say
 }
 
 /** Kartu kelas/baris KRS berdasarkan kode kelas. */
-export const kartu = (page: Page, kode: string) => page.locator("li", { hasText: kode });
+export const card = (page: Page, kode: string) => page.locator("li", { hasText: kode });
 
 /** Klik "Bayar sekarang" lalu selesaikan di mock gateway (menembak webhook bertanda tangan). */
-export async function bayarLewatGateway(page: Page) {
+export async function payViaGateway(page: Page) {
   await page.getByRole("button", { name: /Bayar sekarang|Buat pembayaran baru/ }).click();
   await expect(page).toHaveURL(/\/mock-gateway\/pay\//);
   await page.getByRole("button", { name: "Bayar (payment.success)" }).click();
@@ -32,13 +32,13 @@ export async function bayarLewatGateway(page: Page) {
 }
 
 /** Pengguna kedua dengan sesi terpisah (browser.newContext tidak mewarisi baseURL proyek). */
-export async function penggunaBaru(browser: Browser) {
+export async function newUser(browser: Browser) {
   const context = await browser.newContext({ baseURL: E2E_URL, locale: "id-ID" });
   return { context, page: await context.newPage() };
 }
 
 /** Halaman tidak boleh melebar melewati layar (penting di ponsel). */
-export async function pastikanTanpaScrollHorizontal(page: Page) {
+export async function assertNoHorizontalScroll(page: Page) {
   const meluber = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );

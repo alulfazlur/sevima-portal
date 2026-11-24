@@ -7,7 +7,7 @@ import type { Pool } from "pg";
  * `portal_app` dengan kata sandi dari APP_DB_PASSWORD. Peran dibuat NOLOGIN oleh
  * migrasi 0001_rls.sql agar kata sandi tidak pernah tertulis di repositori.
  */
-export async function jalankanMigrasi(adminPool: Pool, migrationsFolder = "./drizzle") {
+export async function runMigrations(adminPool: Pool, migrationsFolder = "./drizzle") {
   const password = process.env.APP_DB_PASSWORD;
   if (!password || password.length < 16) {
     throw new Error("APP_DB_PASSWORD belum diatur (minimal 16 karakter). Jalankan `npm run setup:env`.");

@@ -2,14 +2,14 @@
 
 import { createHash } from "node:crypto";
 import { demoFlag } from "@/lib/flags";
-import { decodeMockReference, kirimWebhookMock, type MockEvent } from "@/server/gateway";
+import { decodeMockReference, sendMockWebhook, type MockEvent } from "@/server/gateway";
 
 export type SimulasiHasil =
   | { ok: true; httpStatus: number; response: string; dikirim: string }
   | { ok: false; error: string };
 
 /** Sisi "gateway": menembak webhook aplikasi dengan signature HMAC institusi. */
-export async function simulasi(
+export async function simulatePayment(
   reference: string,
   event: MockEvent,
   idTetap: boolean,
@@ -24,7 +24,7 @@ export async function simulasi(
   if (!charge) return { ok: false, error: "Referensi pembayaran tidak valid." };
 
   try {
-    const r = await kirimWebhookMock({
+    const r = await sendMockWebhook({
       institusiKode: charge.institusi,
       nomorTagihan: charge.nomor,
       jumlah: charge.jumlah,

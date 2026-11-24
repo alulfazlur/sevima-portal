@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { hapusKelasAction, simpanKelasAction } from "./actions";
+import { deleteClassAction, saveClassAction } from "./actions";
 
 export type KelasRow = {
   id: string;
@@ -31,9 +31,9 @@ export type KelasRow = {
 };
 
 const HARI = ["senin", "selasa", "rabu", "kamis", "jumat", "sabtu"];
-const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+const capitalize = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-export function KelasFormDialog({
+export function ClassFormDialog({
   semesters,
   kelas,
 }: {
@@ -45,7 +45,7 @@ export function KelasFormDialog({
 
   function submit(formData: FormData) {
     start(async () => {
-      const r = await simpanKelasAction(kelas?.id ?? null, formData);
+      const r = await saveClassAction(kelas?.id ?? null, formData);
       if (r.ok) {
         toast.success(r.message);
         setOpen(false);
@@ -114,7 +114,7 @@ export function KelasFormDialog({
               <NativeSelect id="hari" name="hari" defaultValue={kelas?.hari ?? "senin"}>
                 {HARI.map((h) => (
                   <option key={h} value={h}>
-                    {cap(h)}
+                    {capitalize(h)}
                   </option>
                 ))}
               </NativeSelect>
@@ -143,7 +143,7 @@ export function KelasFormDialog({
 }
 
 /** Dua langkah tanpa dialog: klik pertama meminta konfirmasi. */
-export function HapusKelasButton({ id, kode, terisi }: { id: string; kode: string; terisi: number }) {
+export function DeleteClassButton({ id, kode, terisi }: { id: string; kode: string; terisi: number }) {
   const [konfirmasi, setKonfirmasi] = useState(false);
   const [pending, start] = useTransition();
 
@@ -164,7 +164,7 @@ export function HapusKelasButton({ id, kode, terisi }: { id: string; kode: strin
       autoFocus
       onClick={() =>
         start(async () => {
-          const r = await hapusKelasAction(id);
+          const r = await deleteClassAction(id);
           if (r.ok) toast.success(r.message);
           else toast.error(r.error);
           setKonfirmasi(false);

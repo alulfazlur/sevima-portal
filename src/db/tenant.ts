@@ -11,7 +11,7 @@ let pemeriksaan: Promise<void> | undefined;
  * berlaku sama sekali dan isolasi tenant hanya bergantung pada filter di kode.
  * Lebih baik menolak berjalan daripada diam-diam kehilangan lapisan itu.
  */
-export async function periksaPeranTanpaBypass(p: Pool): Promise<void> {
+export async function assertRoleWithoutBypass(p: Pool): Promise<void> {
   const {
     rows: [r],
   } = await p.query<{ rolsuper: boolean; rolbypassrls: boolean; rolname: string }>(
@@ -26,8 +26,8 @@ export async function periksaPeranTanpaBypass(p: Pool): Promise<void> {
 }
 
 /** Diperiksa sekali per proses; bila gagal, tidak di-cache supaya galat sementara bisa pulih. */
-function pastikanRlsEfektif(): Promise<void> {
-  pemeriksaan ??= periksaPeranTanpaBypass(pool).catch((e) => {
+function ensureRlsEffective(): Promise<void> {
+  pemeriksaan ??= assertRoleWithoutBypass(pool).catch((e) => {
     pemeriksaan = undefined;
     throw e;
   });
@@ -42,7 +42,7 @@ function pastikanRlsEfektif(): Promise<void> {
  */
 export async function withTenant<T>(institusiId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
   if (!UUID_RE.test(institusiId)) throw new Error("institusiId tidak valid.");
-  await pastikanRlsEfektif();
+  await ensureRlsEffective();
   return db.transaction(async (tx) => {
     await tx.execute(sql`select set_config('app.institusi_id', ${institusiId}, true)`);
     return fn(tx);
@@ -73,28 +73,28 @@ export type UserSesi = {
 export type InstitusiWebhook = { id: string; kode: string; nama: string; hmac_secret: string };
 export type ApiKeyRow = { id: string; institusi_id: string; revoked_at: Date | null };
 
-export async function cariUserByEmail(email: string): Promise<UserLogin | undefined> {
+export async function findUserByEmail(email: string): Promise<UserLogin | undefined> {
   const r = await db.execute<UserLogin>(sql`select * from auth_find_user_by_email(${email})`);
   return r.rows[0];
 }
 
-export async function cariUserById(id: string): Promise<UserSesi | undefined> {
+export async function findUserById(id: string): Promise<UserSesi | undefined> {
   if (!UUID_RE.test(id)) return undefined;
   const r = await db.execute<UserSesi>(sql`select * from auth_find_user(${id}::uuid)`);
   return r.rows[0];
 }
 
-export async function cariInstitusiByKode(kode: string): Promise<InstitusiWebhook | undefined> {
+export async function findInstitutionByCode(kode: string): Promise<InstitusiWebhook | undefined> {
   const r = await db.execute<InstitusiWebhook>(sql`select * from auth_find_institusi_by_kode(${kode})`);
   return r.rows[0];
 }
 
-export async function cariApiKeyByHash(hash: string): Promise<ApiKeyRow | undefined> {
+export async function findApiKeyByHash(hash: string): Promise<ApiKeyRow | undefined> {
   const r = await db.execute<ApiKeyRow>(sql`select * from auth_find_api_key(${hash})`);
   return r.rows[0];
 }
 
-export async function emailSudahDipakai(emails: string[]): Promise<Set<string>> {
+export async function findTakenEmails(emails: string[]): Promise<Set<string>> {
   if (emails.length === 0) return new Set();
   // Drizzle memecah array JS menjadi beberapa parameter, jadi array dikirim sebagai SATU
   // literal array Postgres ('{"a","b"}') dengan escape \ dan ".
