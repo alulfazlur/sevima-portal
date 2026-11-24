@@ -5,3 +5,7 @@ node_modules
 .env.*
 !.env.example
 *.log
+.next-e2e
+test-results
+playwright-report
+blob-report
