@@ -1,9 +1,7 @@
 import "server-only";
-import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { db } from "@/db/client";
-import { institusi, users } from "@/db/schema";
+import { cariUserById } from "@/db/tenant";
 import type { Ctx, Role } from "@/server/core";
 import { HOME_BY_ROLE } from "./roles";
 import { getSession } from "./session";
@@ -15,20 +13,19 @@ import { getSession } from "./session";
 export const getCurrentUser = cache(async () => {
   const session = await getSession();
   if (!session.userId) return null;
-  const [row] = await db
-    .select({
-      id: users.id,
-      institusiId: users.institusiId,
-      nama: users.nama,
-      email: users.email,
-      role: users.role,
-      institusiNama: institusi.nama,
-      institusiKode: institusi.kode,
-    })
-    .from(users)
-    .innerJoin(institusi, eq(institusi.id, users.institusiId))
-    .where(eq(users.id, session.userId));
-  return row ?? null;
+  // Tenant belum diketahui sebelum pengguna dikenali, jadi lewat fungsi definer
+  // (hanya mengembalikan baris pengguna ini + nama/kode institusinya).
+  const u = await cariUserById(session.userId);
+  if (!u) return null;
+  return {
+    id: u.id,
+    institusiId: u.institusi_id,
+    nama: u.nama,
+    email: u.email,
+    role: u.role,
+    institusiNama: u.institusi_nama,
+    institusiKode: u.institusi_kode,
+  };
 });
 
 export async function requireUser(...roles: Role[]) {

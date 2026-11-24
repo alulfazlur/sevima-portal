@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/db/client";
+import type { Tx } from "@/db/client";
+import { cariApiKeyByHash, withTenant } from "@/db/tenant";
 import { apiKeys, kelas, krsItem, mahasiswa, semester, tagihan } from "@/db/schema";
 import { AppError, requireRole, type Ctx } from "./core";
 
@@ -19,69 +20,78 @@ const namaMitra = z.string().trim().min(2, "Nama mitra minimal 2 karakter.").max
 export async function buatApiKey(ctx: Ctx, nama: string) {
   requireRole(ctx, "operator");
   const key = `${KEY_PREFIX}${randomBytes(32).toString("base64url")}`;
-  const [row] = await db
-    .insert(apiKeys)
-    .values({
-      institusiId: ctx.institusiId,
-      namaMitra: namaMitra.parse(nama),
-      prefix: key.slice(0, 11),
-      keyHash: hashKey(key),
-    })
-    .returning({ id: apiKeys.id, prefix: apiKeys.prefix, namaMitra: apiKeys.namaMitra });
+  const nama_ = namaMitra.parse(nama);
+  const [row] = await withTenant(ctx.institusiId, (tx) =>
+    tx
+      .insert(apiKeys)
+      .values({
+        institusiId: ctx.institusiId,
+        namaMitra: nama_,
+        prefix: key.slice(0, 11),
+        keyHash: hashKey(key),
+      })
+      .returning({ id: apiKeys.id, prefix: apiKeys.prefix, namaMitra: apiKeys.namaMitra }),
+  );
   return { ...row, key };
 }
 
 export async function daftarApiKey(ctx: Ctx) {
   requireRole(ctx, "operator");
-  return db
-    .select({
-      id: apiKeys.id,
-      namaMitra: apiKeys.namaMitra,
-      prefix: apiKeys.prefix,
-      createdAt: apiKeys.createdAt,
-      revokedAt: apiKeys.revokedAt,
-      lastUsedAt: apiKeys.lastUsedAt,
-    })
-    .from(apiKeys)
-    .where(eq(apiKeys.institusiId, ctx.institusiId))
-    .orderBy(desc(apiKeys.createdAt));
+  return withTenant(ctx.institusiId, (tx) =>
+    tx
+      .select({
+        id: apiKeys.id,
+        namaMitra: apiKeys.namaMitra,
+        prefix: apiKeys.prefix,
+        createdAt: apiKeys.createdAt,
+        revokedAt: apiKeys.revokedAt,
+        lastUsedAt: apiKeys.lastUsedAt,
+      })
+      .from(apiKeys)
+      .where(eq(apiKeys.institusiId, ctx.institusiId))
+      .orderBy(desc(apiKeys.createdAt)),
+  );
 }
 
 export async function cabutApiKey(ctx: Ctx, id: string) {
   requireRole(ctx, "operator");
-  const [row] = await db
-    .update(apiKeys)
-    .set({ revokedAt: new Date() })
-    .where(
-      and(eq(apiKeys.institusiId, ctx.institusiId), eq(apiKeys.id, id), isNull(apiKeys.revokedAt)),
-    )
-    .returning({ id: apiKeys.id });
+  const [row] = await withTenant(ctx.institusiId, (tx) =>
+    tx
+      .update(apiKeys)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(eq(apiKeys.institusiId, ctx.institusiId), eq(apiKeys.id, id), isNull(apiKeys.revokedAt)),
+      )
+      .returning({ id: apiKeys.id }),
+  );
   if (!row) throw new AppError("key_tidak_ditemukan", "API key tidak ditemukan atau sudah dicabut.", 404);
 }
 
 /**
  * Mengautentikasi key mitra. Institusi SELALU diambil dari baris key di
  * database; mitra tidak bisa memilih institusi lewat parameter apa pun.
+ * Pencarian awal memakai fungsi definer (tenant belum diketahui); setelah itu
+ * semua tulis berjalan dalam konteks tenant milik key tersebut.
  */
 export async function autentikasiApiKey(rawKey: string | null | undefined) {
   if (!rawKey || !rawKey.startsWith(KEY_PREFIX) || rawKey.length > 128) return null;
-  const [k] = await db
-    .select({ id: apiKeys.id, institusiId: apiKeys.institusiId, revokedAt: apiKeys.revokedAt })
-    .from(apiKeys)
-    .where(eq(apiKeys.keyHash, hashKey(rawKey)));
-  if (!k || k.revokedAt) return null;
+  const k = await cariApiKeyByHash(hashKey(rawKey));
+  if (!k || k.revoked_at) return null;
 
   // Catat pemakaian terakhir maksimal 1x/menit agar baca tidak jadi tulis.
-  await db
-    .update(apiKeys)
-    .set({ lastUsedAt: new Date() })
-    .where(
-      and(
-        eq(apiKeys.id, k.id),
-        or(isNull(apiKeys.lastUsedAt), sql`${apiKeys.lastUsedAt} < now() - interval '1 minute'`),
+  await withTenant(k.institusi_id, (tx) =>
+    tx
+      .update(apiKeys)
+      .set({ lastUsedAt: new Date() })
+      .where(
+        and(
+          eq(apiKeys.institusiId, k.institusi_id),
+          eq(apiKeys.id, k.id),
+          or(isNull(apiKeys.lastUsedAt), sql`${apiKeys.lastUsedAt} < now() - interval '1 minute'`),
+        ),
       ),
-    );
-  return { keyId: k.id, institusiId: k.institusiId };
+  );
+  return { keyId: k.id, institusiId: k.institusi_id };
 }
 
 export type DataMitra = {
@@ -101,13 +111,14 @@ const LIMIT_MAKS = 100;
  * KRS semester berjalan). Email, id internal, jumlah tagihan, dan akun user
  * tidak pernah ikut keluar. Tiga query tetap, tidak N+1.
  */
-export async function dataMitra(
+async function dataMitraDi(
+  tx: Tx,
   institusiId: string,
   opts: { nim?: string; cursor?: string; limit?: number } = {},
 ): Promise<{ data: DataMitra[]; nextCursor: string | null }> {
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), LIMIT_MAKS);
 
-  const rows = await db
+  const rows = await tx
     .select({
       id: mahasiswa.id,
       nim: mahasiswa.nim,
@@ -131,13 +142,13 @@ export async function dataMitra(
   if (page.length === 0) return { data: [], nextCursor: null };
   const ids = page.map((r) => r.id);
 
-  const [sem] = await db
+  const [sem] = await tx
     .select()
     .from(semester)
     .where(and(eq(semester.institusiId, institusiId), eq(semester.isBerjalan, true)));
 
   const tagihanRows = sem
-    ? await db
+    ? await tx
         .select({ mahasiswaId: tagihan.mahasiswaId, nomor: tagihan.nomor, status: tagihan.status })
         .from(tagihan)
         .where(
@@ -150,7 +161,7 @@ export async function dataMitra(
     : [];
 
   const krsRows = sem
-    ? await db
+    ? await tx
         .select({
           mahasiswaId: krsItem.mahasiswaId,
           kode: kelas.kode,
@@ -188,4 +199,11 @@ export async function dataMitra(
   });
 
   return { data, nextCursor: hasMore ? page[page.length - 1].nim : null };
+}
+
+export async function dataMitra(
+  institusiId: string,
+  opts: { nim?: string; cursor?: string; limit?: number } = {},
+): Promise<{ data: DataMitra[]; nextCursor: string | null }> {
+  return withTenant(institusiId, (tx) => dataMitraDi(tx, institusiId, opts));
 }
