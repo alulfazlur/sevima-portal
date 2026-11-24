@@ -51,9 +51,9 @@ Draf (sunting sesuai pendapat Anda):
 - Merancang **Row-Level Security** Postgres sejak awal. RLS baru ditambahkan belakangan (sesi terpisah) dan memaksa
   semua service dipindah ke `withTenant()`, plus dua koneksi database dan fungsi `SECURITY DEFINER` untuk login/webhook.
   Mengerjakannya dari awal akan lebih murah.
-- Menulis **test end-to-end di browser** (Playwright) untuk alur bayar → KRS. Verifikasi UI pada pengerjaan ini
-  terbatas pada render server per role, karena browser tidak tersedia; klik tombol dan server action diuji
-  lewat test service, bukan lewat browser.
+- Menulis **test e2e** sejak awal, bukan di akhir. E2E (Playwright) baru ditambahkan belakangan; ia langsung membuktikan
+  hal yang sebelumnya hanya diuji lewat service (mis. halaman basi yang menekan "Ambil" ditolak server) dan menemukan
+  bahwa `getByLabel("Kata sandi")` ambigu dengan region akun demo.
 - Menjalankan `docker compose up --build` sejak awal, bukan di akhir. Pada percobaan pertama build gagal
   (lihat contoh 3 di atas) padahal build lokal lolos: bug itu lolos dari test dan dari `npm run build` lokal
   karena `.env` selalu ada di mesin pengembang.

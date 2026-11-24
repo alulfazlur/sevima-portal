@@ -213,6 +213,31 @@ npx tsc --noEmit   # tipe
 npm run lint
 ```
 
+### Test end-to-end (Playwright)
+
+Menjalankan aplikasi sungguhan di browser Chromium, termasuk emulasi **ponsel** (Pixel 7).
+
+```bash
+docker compose up -d db           # Postgres (pemilik: postgres)
+npx playwright install chromium   # sekali saja (±125 MB ke ~/.cache/ms-playwright)
+npm run e2e                       # build produksi + server di :3100 + database khusus `sevima_e2e`
+npm run e2e:ui                    # mode interaktif (opsional)
+```
+
+`e2e/global-setup.ts` membuat database `sevima_e2e`, menjalankan migrasi (termasuk RLS), dan `seed --reset`, sehingga tidak pernah
+menyentuh database development. Build ke folder `.next-e2e` agar tidak bentrok dengan `npm run dev`. Laporan HTML ada di
+`playwright-report/`, dan trace/screenshot kegagalan di `test-results/`.
+
+| Spec | Yang dibuktikan di browser |
+|---|---|
+| `bayar-krs.spec.ts` (desktop **dan** ponsel) | belum bayar → KRS terkunci beserta alasannya → bayar di mock gateway → webhook → KRS terbuka → ambil kelas → KRS + total SKS → batal; tanpa scroll horizontal |
+| `kuota-penuh.spec.ts` | dua pengguna berebut kursi terakhir: halaman basi yang menekan "Ambil" ditolak server ("Kuota kelas sudah penuh.") |
+| `pembayaran-terlambat.spec.ts` | tagihan kedaluwarsa dibayar ulang; webhook ganda = `duplikat`; event kedaluwarsa setelah lunas = `diabaikan` |
+| `isolasi-peran.spec.ts` | keuangan UCD vs ITBH saling tidak melihat data; API mitra per institusi; akses per role; login gagal |
+| `import-csv.spec.ts` | impor CSV contoh (5 berhasil, 6 gagal), lalu mahasiswa hasil impor login dengan kata sandi sementara dan KRS-nya terkunci |
+
+Spec berjalan berurutan tanpa retry (state database dibagi, mis. kuota), dan tiap spec memakai akun seed yang berbeda agar tidak saling mengganggu.
+
 ## Asumsi
 
 - Satu mahasiswa punya satu tagihan UKT per semester; hanya satu semester yang "berjalan" per institusi.
@@ -225,7 +250,7 @@ npm run lint
 
 ## Batasan yang diketahui
 
-Belum ada: rate limiting (login dan API mitra), ganti kata sandi, enkripsi kolom secret HMAC, test end-to-end browser. Lihat DECISIONS.md untuk alasannya.
+Belum ada: rate limiting (login dan API mitra), ganti kata sandi, dan enkripsi kolom secret HMAC. Lihat DECISIONS.md untuk alasannya.
 
 `npm audit` masih melaporkan temuan tingkat moderate, seluruhnya pada tooling: CLI `shadcn` (hanya
 `shadcn/tailwind.css` yang dipakai saat build; `minimatch` lewat `ts-morph`) dan `esbuild` lama di dalam
