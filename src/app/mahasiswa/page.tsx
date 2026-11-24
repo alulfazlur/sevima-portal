@@ -55,7 +55,8 @@ export default async function TagihanPage() {
           </section>
 
           <div aria-hidden className="relative h-0">
-            <div className="absolute inset-x-6 top-0 border-t-2 border-dashed border-border" />
+            {/* z-10: bagian bawah tiket (mask) membuat stacking context dan menimpa garis tanpa ini */}
+            <div className="absolute inset-x-6 -top-px z-10 border-t-2 border-dashed border-foreground/25" />
           </div>
 
           <section className="ticket-bottom rounded-b-xl bg-card p-5 pt-7 md:p-7 md:pt-9">

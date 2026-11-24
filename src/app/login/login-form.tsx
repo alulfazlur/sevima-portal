@@ -63,7 +63,9 @@ export function LoginForm({ demo }: { demo?: { password: string; groups: DemoGro
       {demo && (
         <section aria-labelledby="demo-title" className="border-t pt-6">
           <h2 id="demo-title" className="eyebrow !font-sans">
-            Akun demo · kata sandi {demo.password}
+            Akun demo · kata sandi{" "}
+            {/* normal-case: .eyebrow memaksa huruf kapital, padahal kata sandinya huruf kecil */}
+            <code className="font-mono normal-case tracking-normal text-foreground">{demo.password}</code>
           </h2>
           <div className="mt-4 space-y-4">
             {demo.groups.map((g) => (

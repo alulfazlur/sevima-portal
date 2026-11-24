@@ -16,7 +16,7 @@ export function Simulator({ reference }: { reference: string }) {
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3">
         <Button className="h-12" disabled={pending} onClick={() => kirim("payment.success")}>
           {pending && <Loader2 className="animate-spin" aria-hidden />}
           Bayar (payment.success)

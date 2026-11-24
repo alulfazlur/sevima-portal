@@ -36,7 +36,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         {children}
-        <Toaster theme="light" position="top-center" />
+        {/* offset: toast duduk di bawah header (3.5rem) agar tidak menutupi navigasi */}
+        <Toaster theme="light" position="top-center" offset={64} />
       </body>
     </html>
   );
