@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { demoFlag } from "@/lib/flags";
-import { formatRupiah } from "@/lib/format";
+import { formatCurrency } from "@/lib/format";
 import { decodeMockReference } from "@/server/gateway";
 import { Simulator } from "./simulator";
 
@@ -30,7 +30,7 @@ export default async function MockPayPage(props: PageProps<"/mock-gateway/pay/[r
         </div>
         <div className="flex items-baseline justify-between gap-4 p-4">
           <dt className="text-muted-foreground">Jumlah</dt>
-          <dd className="figure text-3xl">{formatRupiah(charge.jumlah)}</dd>
+          <dd className="figure text-3xl">{formatCurrency(charge.jumlah)}</dd>
         </div>
       </dl>
 

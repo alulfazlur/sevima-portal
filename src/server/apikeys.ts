@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Tx } from "@/db/client";
-import { cariApiKeyByHash, withTenant } from "@/db/tenant";
+import { findApiKeyByHash, withTenant } from "@/db/tenant";
 import { apiKeys, kelas, krsItem, mahasiswa, semester, tagihan } from "@/db/schema";
 import { AppError, requireRole, type Ctx } from "./core";
 
@@ -17,7 +17,7 @@ const namaMitra = z.string().trim().min(2, "Nama mitra minimal 2 karakter.").max
  * Membuat API key untuk satu mitra. Key lengkap dikembalikan SEKALI ini saja;
  * yang disimpan hanya hash dan prefix.
  */
-export async function buatApiKey(ctx: Ctx, nama: string) {
+export async function createApiKey(ctx: Ctx, nama: string) {
   requireRole(ctx, "operator");
   const key = `${KEY_PREFIX}${randomBytes(32).toString("base64url")}`;
   const nama_ = namaMitra.parse(nama);
@@ -35,7 +35,7 @@ export async function buatApiKey(ctx: Ctx, nama: string) {
   return { ...row, key };
 }
 
-export async function daftarApiKey(ctx: Ctx) {
+export async function listApiKeys(ctx: Ctx) {
   requireRole(ctx, "operator");
   return withTenant(ctx.institusiId, (tx) =>
     tx
@@ -53,7 +53,7 @@ export async function daftarApiKey(ctx: Ctx) {
   );
 }
 
-export async function cabutApiKey(ctx: Ctx, id: string) {
+export async function revokeApiKey(ctx: Ctx, id: string) {
   requireRole(ctx, "operator");
   const [row] = await withTenant(ctx.institusiId, (tx) =>
     tx
@@ -73,9 +73,9 @@ export async function cabutApiKey(ctx: Ctx, id: string) {
  * Pencarian awal memakai fungsi definer (tenant belum diketahui); setelah itu
  * semua tulis berjalan dalam konteks tenant milik key tersebut.
  */
-export async function autentikasiApiKey(rawKey: string | null | undefined) {
+export async function authenticateApiKey(rawKey: string | null | undefined) {
   if (!rawKey || !rawKey.startsWith(KEY_PREFIX) || rawKey.length > 128) return null;
-  const k = await cariApiKeyByHash(hashKey(rawKey));
+  const k = await findApiKeyByHash(hashKey(rawKey));
   if (!k || k.revoked_at) return null;
 
   // Catat pemakaian terakhir maksimal 1x/menit agar baca tidak jadi tulis.
@@ -111,7 +111,7 @@ const LIMIT_MAKS = 100;
  * KRS semester berjalan). Email, id internal, jumlah tagihan, dan akun user
  * tidak pernah ikut keluar. Tiga query tetap, tidak N+1.
  */
-async function dataMitraDi(
+async function queryPartnerData(
   tx: Tx,
   institusiId: string,
   opts: { nim?: string; cursor?: string; limit?: number } = {},
@@ -201,9 +201,9 @@ async function dataMitraDi(
   return { data, nextCursor: hasMore ? page[page.length - 1].nim : null };
 }
 
-export async function dataMitra(
+export async function getPartnerData(
   institusiId: string,
   opts: { nim?: string; cursor?: string; limit?: number } = {},
 ): Promise<{ data: DataMitra[]; nextCursor: string | null }> {
-  return withTenant(institusiId, (tx) => dataMitraDi(tx, institusiId, opts));
+  return withTenant(institusiId, (tx) => queryPartnerData(tx, institusiId, opts));
 }

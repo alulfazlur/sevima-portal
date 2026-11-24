@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 
 const NAV: NavItem[] = [{ href: "/keuangan", label: "Tagihan", icon: "wallet", exact: true }];
 
-export default async function KeuanganLayout({ children }: LayoutProps<"/keuangan">) {
+export default async function FinanceLayout({ children }: LayoutProps<"/keuangan">) {
   const { user } = await requireUser("admin_keuangan");
   return (
     <AppShell user={user} nav={NAV}>

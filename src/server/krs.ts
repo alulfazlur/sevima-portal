@@ -34,7 +34,7 @@ export type StatusAkses = {
   tagihan?: typeof tagihan.$inferSelect;
 };
 
-export async function getMahasiswa(ex: Executor, ctx: Ctx) {
+export async function getStudent(ex: Executor, ctx: Ctx) {
   requireRole(ctx, "mahasiswa");
   const [m] = await ex
     .select()
@@ -47,10 +47,10 @@ export async function getMahasiswa(ex: Executor, ctx: Ctx) {
 
 /**
  * SATU-SATUNYA tempat aturan "UKT lunas sebelum KRS" didefinisikan.
- * Dipakai oleh UI (menampilkan alasan terkunci) dan oleh ambilKelas
+ * Dipakai oleh UI (menampilkan alasan terkunci) dan oleh enrollInClass
  * (penegakan di server), sehingga keduanya tidak bisa berbeda.
  */
-export async function cekAkses(
+export async function checkEnrollmentAccess(
   ex: Executor,
   institusiId: string,
   mahasiswaId: string,
@@ -60,7 +60,7 @@ export async function cekAkses(
     .select()
     .from(semester)
     .where(and(eq(semester.institusiId, institusiId), eq(semester.isBerjalan, true)));
-  if (!sem) return kunci("tidak_ada_semester");
+  if (!sem) return locked("tidak_ada_semester");
 
   const [tag] = await ex
     .select()
@@ -72,9 +72,9 @@ export async function cekAkses(
         eq(tagihan.semesterId, sem.id),
       ),
     );
-  if (!tag) return kunci("belum_ada_tagihan", { semester: sem });
+  if (!tag) return locked("belum_ada_tagihan", { semester: sem });
   if (tag.status !== "lunas") {
-    return kunci(tag.status === "kedaluwarsa" ? "kedaluwarsa" : "belum_bayar", {
+    return locked(tag.status === "kedaluwarsa" ? "kedaluwarsa" : "belum_bayar", {
       semester: sem,
       tagihan: tag,
     });
@@ -85,21 +85,21 @@ export async function cekAkses(
     .from(periodeKrs)
     .where(and(eq(periodeKrs.institusiId, institusiId), eq(periodeKrs.semesterId, sem.id)));
   const ctxData = { semester: sem, tagihan: tag, periode: per };
-  if (!per) return kunci("periode_belum_ada", ctxData);
-  if (now < per.mulai) return kunci("periode_belum_dibuka", ctxData);
-  if (now > per.selesai) return kunci("periode_ditutup", ctxData);
+  if (!per) return locked("periode_belum_ada", ctxData);
+  if (now < per.mulai) return locked("periode_belum_dibuka", ctxData);
+  if (now > per.selesai) return locked("periode_ditutup", ctxData);
 
   return { terbuka: true, ...ctxData };
 }
 
-function kunci(alasan: AlasanTerkunci, extra: Partial<StatusAkses> = {}): StatusAkses {
+function locked(alasan: AlasanTerkunci, extra: Partial<StatusAkses> = {}): StatusAkses {
   return { terbuka: false, alasan, pesan: PESAN[alasan], ...extra };
 }
 
-export async function statusAksesKrs(ctx: Ctx, now = new Date()) {
+export async function getEnrollmentAccess(ctx: Ctx, now = new Date()) {
   return withTenant(ctx.institusiId, async (tx) => {
-    const m = await getMahasiswa(tx, ctx);
-    return cekAkses(tx, ctx.institusiId, m.id, now);
+    const m = await getStudent(tx, ctx);
+    return checkEnrollmentAccess(tx, ctx.institusiId, m.id, now);
   });
 }
 
@@ -108,11 +108,11 @@ export async function statusAksesKrs(ctx: Ctx, now = new Date()) {
  * satu transaksi. Kuota dijaga oleh UPDATE atomik bersyarat (terisi < kuota)
  * dan CHECK constraint di database, bukan oleh "baca lalu tulis" di aplikasi.
  */
-export async function ambilKelas(ctx: Ctx, kelasId: string, now = new Date()) {
+export async function enrollInClass(ctx: Ctx, kelasId: string, now = new Date()) {
   return withTenant(ctx.institusiId, async (tx) => {
-    const m = await getMahasiswa(tx, ctx);
+    const m = await getStudent(tx, ctx);
 
-    const akses = await cekAkses(tx, ctx.institusiId, m.id, now);
+    const akses = await checkEnrollmentAccess(tx, ctx.institusiId, m.id, now);
     if (!akses.terbuka) {
       throw new AppError(akses.alasan!, akses.pesan!, 403);
     }
@@ -155,9 +155,9 @@ export async function ambilKelas(ctx: Ctx, kelasId: string, now = new Date()) {
   });
 }
 
-export async function batalKelas(ctx: Ctx, kelasId: string, now = new Date()) {
+export async function dropClass(ctx: Ctx, kelasId: string, now = new Date()) {
   return withTenant(ctx.institusiId, async (tx) => {
-    const m = await getMahasiswa(tx, ctx);
+    const m = await getStudent(tx, ctx);
 
     const [sem] = await tx
       .select()
@@ -193,9 +193,9 @@ export async function batalKelas(ctx: Ctx, kelasId: string, now = new Date()) {
 }
 
 /** Daftar kelas semester berjalan beserta sisa kuota dan status "sudah diambil". */
-export async function daftarKelasMahasiswa(ctx: Ctx) {
+export async function listClassesForStudent(ctx: Ctx) {
   return withTenant(ctx.institusiId, async (tx) => {
-    const m = await getMahasiswa(tx, ctx);
+    const m = await getStudent(tx, ctx);
     const rows = await tx
       .select({
         id: kelas.id,
@@ -232,9 +232,9 @@ export async function daftarKelasMahasiswa(ctx: Ctx) {
   });
 }
 
-export async function krsSaya(ctx: Ctx) {
+export async function getMyEnrollment(ctx: Ctx) {
   return withTenant(ctx.institusiId, async (tx) => {
-    const m = await getMahasiswa(tx, ctx);
+    const m = await getStudent(tx, ctx);
     const items = await tx
       .select({
         kelasId: kelas.id,

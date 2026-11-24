@@ -25,7 +25,7 @@ export const kelasInput = z
 /** Tipe input mentah (form mengirim string; z.coerce mengubahnya jadi angka). */
 export type KelasInput = z.input<typeof kelasInput>;
 
-export async function daftarSemester(ctx: Ctx) {
+export async function listSemesters(ctx: Ctx) {
   requireRole(ctx, "admin_akademik");
   return withTenant(ctx.institusiId, (tx) =>
     tx
@@ -36,7 +36,7 @@ export async function daftarSemester(ctx: Ctx) {
   );
 }
 
-export async function daftarKelasAdmin(ctx: Ctx) {
+export async function listClassesForAdmin(ctx: Ctx) {
   requireRole(ctx, "admin_akademik");
   return withTenant(ctx.institusiId, (tx) =>
     tx
@@ -63,7 +63,7 @@ export async function daftarKelasAdmin(ctx: Ctx) {
   );
 }
 
-async function pastikanSemesterMilikInstitusi(tx: Tx, ctx: Ctx, semesterId: string) {
+async function assertSemesterBelongsToInstitution(tx: Tx, ctx: Ctx, semesterId: string) {
   const [s] = await tx
     .select({ id: semester.id })
     .from(semester)
@@ -71,11 +71,11 @@ async function pastikanSemesterMilikInstitusi(tx: Tx, ctx: Ctx, semesterId: stri
   if (!s) throw new AppError("semester_tidak_ditemukan", "Semester tidak ditemukan.", 404);
 }
 
-export async function buatKelas(ctx: Ctx, input: KelasInput) {
+export async function createClass(ctx: Ctx, input: KelasInput) {
   requireRole(ctx, "admin_akademik");
   const v = kelasInput.parse(input);
   return withTenant(ctx.institusiId, async (tx) => {
-    await pastikanSemesterMilikInstitusi(tx, ctx, v.semesterId);
+    await assertSemesterBelongsToInstitution(tx, ctx, v.semesterId);
     const [row] = await tx
       .insert(kelas)
       .values({ ...v, institusiId: ctx.institusiId })
@@ -88,11 +88,11 @@ export async function buatKelas(ctx: Ctx, input: KelasInput) {
   });
 }
 
-export async function ubahKelas(ctx: Ctx, id: string, input: KelasInput) {
+export async function updateClass(ctx: Ctx, id: string, input: KelasInput) {
   requireRole(ctx, "admin_akademik");
   const v = kelasInput.parse(input);
   return withTenant(ctx.institusiId, async (tx) => {
-    await pastikanSemesterMilikInstitusi(tx, ctx, v.semesterId);
+    await assertSemesterBelongsToInstitution(tx, ctx, v.semesterId);
     // kuota tidak boleh diturunkan di bawah jumlah peserta yang sudah ada.
     const [row] = await tx
       .update(kelas)
@@ -121,7 +121,7 @@ export async function ubahKelas(ctx: Ctx, id: string, input: KelasInput) {
   });
 }
 
-export async function hapusKelas(ctx: Ctx, id: string) {
+export async function deleteClass(ctx: Ctx, id: string) {
   requireRole(ctx, "admin_akademik");
   const [row] = await withTenant(ctx.institusiId, (tx) =>
     tx
@@ -138,7 +138,7 @@ export async function hapusKelas(ctx: Ctx, id: string) {
   }
 }
 
-export async function daftarPeriode(ctx: Ctx) {
+export async function listPeriods(ctx: Ctx) {
   requireRole(ctx, "admin_akademik");
   return withTenant(ctx.institusiId, (tx) =>
     tx
@@ -167,11 +167,11 @@ export const periodeInput = z
   });
 
 /** Satu periode per semester; menyimpan ulang = memperbarui. */
-export async function simpanPeriode(ctx: Ctx, input: z.input<typeof periodeInput>) {
+export async function savePeriod(ctx: Ctx, input: z.input<typeof periodeInput>) {
   requireRole(ctx, "admin_akademik");
   const v = periodeInput.parse(input);
   await withTenant(ctx.institusiId, async (tx) => {
-    await pastikanSemesterMilikInstitusi(tx, ctx, v.semesterId);
+    await assertSemesterBelongsToInstitution(tx, ctx, v.semesterId);
     await tx
       .insert(periodeKrs)
       .values({ ...v, institusiId: ctx.institusiId })

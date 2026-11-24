@@ -5,35 +5,35 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { safe, type ActionResult } from "@/lib/action";
-import { ambilKelas, batalKelas } from "@/server/krs";
-import { mulaiPembayaran } from "@/server/tagihan";
+import { enrollInClass, dropClass } from "@/server/krs";
+import { startPayment } from "@/server/tagihan";
 
 const id = z.string().uuid();
 
-export async function bayarUkt(tagihanId: string): Promise<ActionResult> {
+export async function payTuition(tagihanId: string): Promise<ActionResult> {
   const { ctx } = await requireUser("mahasiswa");
   const r = await safe<string>(async () => {
-    const { paymentUrl } = await mulaiPembayaran(ctx, id.parse(tagihanId));
+    const { paymentUrl } = await startPayment(ctx, id.parse(tagihanId));
     return { data: paymentUrl };
   });
   if (!r.ok) return r;
   redirect(r.data!);
 }
 
-export async function ambilKelasAction(kelasId: string): Promise<ActionResult> {
+export async function enrollInClassAction(kelasId: string): Promise<ActionResult> {
   const { ctx } = await requireUser("mahasiswa");
   const r = await safe(async () => {
-    await ambilKelas(ctx, id.parse(kelasId));
+    await enrollInClass(ctx, id.parse(kelasId));
     return { message: "Kelas ditambahkan ke KRS." };
   });
   revalidatePath("/mahasiswa", "layout");
   return r;
 }
 
-export async function batalKelasAction(kelasId: string): Promise<ActionResult> {
+export async function dropClassAction(kelasId: string): Promise<ActionResult> {
   const { ctx } = await requireUser("mahasiswa");
   const r = await safe(async () => {
-    await batalKelas(ctx, id.parse(kelasId));
+    await dropClass(ctx, id.parse(kelasId));
     return { message: "Kelas dibatalkan dari KRS." };
   });
   revalidatePath("/mahasiswa", "layout");

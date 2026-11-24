@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { kartu, keHalaman, masuk, pastikanTanpaScrollHorizontal } from "./helpers";
+import { card, goToPage, signIn, assertNoHorizontalScroll } from "./helpers";
 
 // Desktop dan ponsel memakai akun dari institusi berbeda agar tidak berebut data yang sama.
 const AKUN = {
@@ -12,32 +12,32 @@ test("alur lengkap: belum bayar → KRS terkunci → bayar → webhook → KRS t
   const navigasi = page.getByRole("navigation", { name: "Navigasi utama" });
 
   await test.step("masuk dan melihat tagihan UKT yang belum dibayar", async () => {
-    await masuk(page, a.email);
+    await signIn(page, a.email);
     await expect(page.getByRole("heading", { name: `Halo, ${a.depan}.` })).toBeVisible();
     await expect(page.getByText("Belum bayar", { exact: true })).toBeVisible();
     await expect(page.getByText(a.nomor)).toBeVisible();
     await expect(navigasi).toHaveCount(1); // satu navigasi saja yang terlihat di viewport ini
-    await pastikanTanpaScrollHorizontal(page);
+    await assertNoHorizontalScroll(page);
   });
 
   await test.step("KRS terkunci dengan alasan yang jelas, semua tombol nonaktif", async () => {
-    await keHalaman(page, "Kelas");
+    await goToPage(page, "Kelas");
     await expect(page.getByText("KRS masih terkunci")).toBeVisible();
     await expect(page.getByText(/UKT semester berjalan belum lunas/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Ambil" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Terkunci" }).first()).toBeDisabled();
-    await pastikanTanpaScrollHorizontal(page);
+    await assertNoHorizontalScroll(page);
   });
 
   await test.step("membayar lewat mock gateway; webhook bertanda tangan diproses", async () => {
-    await keHalaman(page, "Tagihan");
+    await goToPage(page, "Tagihan");
     await page.getByRole("button", { name: "Bayar sekarang" }).click();
     await expect(page).toHaveURL(/\/mock-gateway\/pay\//);
     await expect(page.getByText(a.nomor)).toBeVisible();
     await page.getByRole("button", { name: "Bayar (payment.success)" }).click();
     await expect(page.getByText("HTTP 200")).toBeVisible();
     await expect(page.getByText(/"hasil":"diproses"/)).toBeVisible();
-    await pastikanTanpaScrollHorizontal(page);
+    await assertNoHorizontalScroll(page);
   });
 
   await test.step("kembali ke portal: tagihan lunas", async () => {
@@ -47,25 +47,25 @@ test("alur lengkap: belum bayar → KRS terkunci → bayar → webhook → KRS t
   });
 
   await test.step("KRS terbuka: mengambil kelas", async () => {
-    await keHalaman(page, "Kelas");
+    await goToPage(page, "Kelas");
     await expect(page.getByText("KRS masih terkunci")).toHaveCount(0);
-    const k = kartu(page, a.kode);
+    const k = card(page, a.kode);
     await expect(k).toContainText(a.nama);
     await k.getByRole("button", { name: "Ambil" }).click();
     await expect(page.getByText("Kelas ditambahkan ke KRS.")).toBeVisible();
     await expect(k.getByText("Ada di KRS Anda")).toBeVisible();
-    await pastikanTanpaScrollHorizontal(page);
+    await assertNoHorizontalScroll(page);
   });
 
   await test.step("KRS saya memuat kelas dan total SKS", async () => {
-    await keHalaman(page, "KRS saya");
-    await expect(kartu(page, a.kode)).toContainText(a.nama);
+    await goToPage(page, "KRS saya");
+    await expect(card(page, a.kode)).toContainText(a.nama);
     await expect(page.getByRole("region", { name: "Total SKS" })).toContainText("3");
-    await pastikanTanpaScrollHorizontal(page);
+    await assertNoHorizontalScroll(page);
   });
 
   await test.step("membatalkan kelas: KRS kosong lagi", async () => {
-    await kartu(page, a.kode).getByRole("button", { name: "Batalkan" }).click();
+    await card(page, a.kode).getByRole("button", { name: "Batalkan" }).click();
     await expect(page.getByText("Kelas dibatalkan dari KRS.")).toBeVisible();
     await expect(page.getByText("KRS Anda masih kosong")).toBeVisible();
     await expect(page.getByRole("region", { name: "Total SKS" })).toContainText("0");

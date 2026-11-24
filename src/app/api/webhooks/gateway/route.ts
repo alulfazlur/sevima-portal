@@ -1,4 +1,4 @@
-import { prosesWebhook } from "@/server/webhook";
+import { processWebhook } from "@/server/webhook";
 
 const MAKS_BYTE = 64 * 1024;
 
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await prosesWebhook(raw, request.headers.get("x-signature"));
+    const result = await processWebhook(raw, request.headers.get("x-signature"));
     return Response.json(result.body, { status: result.httpStatus });
   } catch (err) {
     // 500 membuat gateway mencoba lagi; event_id yang sama aman diulang (idempoten).

@@ -8,7 +8,7 @@ const NAV: NavItem[] = [
   { href: "/mahasiswa/krs", label: "KRS saya", icon: "krs" },
 ];
 
-export default async function MahasiswaLayout({ children }: LayoutProps<"/mahasiswa">) {
+export default async function StudentLayout({ children }: LayoutProps<"/mahasiswa">) {
   const { user } = await requireUser("mahasiswa");
   return (
     <AppShell user={user} nav={NAV}>

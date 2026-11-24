@@ -3,7 +3,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import type { StatusAkses } from "@/server/krs";
 
-/** Alasan terkunci yang SAMA dengan yang ditegakkan server (cekAkses). */
+/** Alasan terkunci yang SAMA dengan yang ditegakkan server (checkEnrollmentAccess). */
 export function LockBanner({ akses }: { akses: StatusAkses }) {
   if (akses.terbuka) return null;
   const urusanUkt =

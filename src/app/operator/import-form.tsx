@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { ImportHasil } from "@/server/import";
 import { importAction } from "./actions";
 
-function unduhKredensial(rows: ImportHasil["kredensial"]) {
+function downloadCredentials(rows: ImportHasil["kredensial"]) {
   const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
   const csv = [
     "nim,nama,email,password_sementara",
@@ -109,7 +109,7 @@ export function ImportForm() {
                 {hasil.kredensial.length} akun dibuat dengan kata sandi acak. Server hanya menyimpan hash-nya;
                 unduh sekarang dan bagikan ke mahasiswa lewat kanal yang aman.
               </p>
-              <Button className="mt-4 h-10" onClick={() => unduhKredensial(hasil.kredensial)}>
+              <Button className="mt-4 h-10" onClick={() => downloadCredentials(hasil.kredensial)}>
                 <Download aria-hidden /> Unduh kredensial (CSV)
               </Button>
             </div>

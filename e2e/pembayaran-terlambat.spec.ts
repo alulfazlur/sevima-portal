@@ -1,15 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { keHalaman, masuk } from "./helpers";
+import { goToPage, signIn } from "./helpers";
 
 test("tagihan kedaluwarsa: bayar ulang, webhook ganda diabaikan, event kedaluwarsa tidak membatalkan lunas", async ({ page }) => {
-  await masuk(page, "mhs3@ucd.test");
+  await signIn(page, "mhs3@ucd.test");
   await expect(page.getByText("Kedaluwarsa", { exact: true })).toBeVisible();
 
-  await keHalaman(page, "Kelas");
+  await goToPage(page, "Kelas");
   await expect(page.getByText("KRS masih terkunci")).toBeVisible();
   await expect(page.getByText(/Tagihan UKT sudah kedaluwarsa/)).toBeVisible();
 
-  await keHalaman(page, "Tagihan");
+  await goToPage(page, "Tagihan");
   await page.getByRole("button", { name: "Buat pembayaran baru" }).click();
   await expect(page).toHaveURL(/\/mock-gateway\/pay\//);
 
@@ -27,7 +27,7 @@ test("tagihan kedaluwarsa: bayar ulang, webhook ganda diabaikan, event kedaluwar
 
   await page.getByRole("link", { name: "Kembali ke portal" }).click();
   await expect(page.getByText("Lunas", { exact: true })).toBeVisible();
-  await keHalaman(page, "Kelas");
+  await goToPage(page, "Kelas");
   await expect(page.getByText("KRS masih terkunci")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Ambil" }).first()).toBeEnabled();
 });

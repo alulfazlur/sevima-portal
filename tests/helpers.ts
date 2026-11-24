@@ -20,7 +20,7 @@ export async function resetDb() {
   `);
 }
 
-export async function buatInstitusi(kode: string) {
+export async function seedInstitution(kode: string) {
   const secret = `secret-${kode}-${randomUUID()}`;
   const [row] = await dbAdmin
     .insert(institusi)
@@ -29,7 +29,7 @@ export async function buatInstitusi(kode: string) {
   return { ...row, secret };
 }
 
-export async function buatSemester(institusiId: string, berjalan = true) {
+export async function seedSemester(institusiId: string, berjalan = true) {
   const [row] = await dbAdmin
     .insert(semester)
     .values({
@@ -44,7 +44,7 @@ export async function buatSemester(institusiId: string, berjalan = true) {
 
 const HARI_MS = 86_400_000;
 
-export async function buatPeriode(
+export async function seedPeriod(
   institusiId: string,
   semesterId: string,
   status: "buka" | "belum" | "tutup" = "buka",
@@ -63,7 +63,7 @@ export async function buatPeriode(
   return row;
 }
 
-export async function buatUser(institusiId: string, role: Role): Promise<Ctx> {
+export async function seedUser(institusiId: string, role: Role): Promise<Ctx> {
   const [u] = await dbAdmin
     .insert(users)
     .values({
@@ -77,8 +77,8 @@ export async function buatUser(institusiId: string, role: Role): Promise<Ctx> {
   return { institusiId, userId: u.id, role };
 }
 
-export async function buatMahasiswa(institusiId: string, nim = randomUUID().slice(0, 8)) {
-  const ctx = await buatUser(institusiId, "mahasiswa");
+export async function seedStudent(institusiId: string, nim = randomUUID().slice(0, 8)) {
+  const ctx = await seedUser(institusiId, "mahasiswa");
   const [m] = await dbAdmin
     .insert(mahasiswa)
     .values({
@@ -94,7 +94,7 @@ export async function buatMahasiswa(institusiId: string, nim = randomUUID().slic
   return { ctx, mahasiswa: m };
 }
 
-export async function buatTagihan(
+export async function seedInvoice(
   institusiId: string,
   mahasiswaId: string,
   semesterId: string,
@@ -115,7 +115,7 @@ export async function buatTagihan(
   return row;
 }
 
-export async function buatKelas(
+export async function seedClass(
   institusiId: string,
   semesterId: string,
   opts: { kode?: string; kuota?: number; sks?: number } = {},
@@ -138,15 +138,15 @@ export async function buatKelas(
 }
 
 /** Satu kampus lengkap: semester berjalan, periode KRS terbuka, admin, kelas. */
-export async function buatKampus(kode: string, periode: "buka" | "belum" | "tutup" = "buka") {
-  const inst = await buatInstitusi(kode);
-  const sem = await buatSemester(inst.id);
-  const per = await buatPeriode(inst.id, sem.id, periode);
+export async function seedCampus(kode: string, periode: "buka" | "belum" | "tutup" = "buka") {
+  const inst = await seedInstitution(kode);
+  const sem = await seedSemester(inst.id);
+  const per = await seedPeriod(inst.id, sem.id, periode);
   return { inst, sem, per };
 }
 
 /** Membuat body + signature webhook seperti yang dilakukan gateway. */
-export function buatWebhook(
+export function buildWebhook(
   secret: string,
   p: {
     institusi: string;

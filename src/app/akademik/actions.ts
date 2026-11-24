@@ -4,11 +4,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { safe, type ActionResult } from "@/lib/action";
-import { buatKelas, hapusKelas, simpanPeriode, ubahKelas, type KelasInput } from "@/server/akademik";
+import { createClass, deleteClass, savePeriod, updateClass, type KelasInput } from "@/server/akademik";
 
 const id = z.string().uuid();
 
-export async function simpanKelasAction(
+export async function saveClassAction(
   kelasId: string | null,
   formData: FormData,
 ): Promise<ActionResult> {
@@ -17,18 +17,18 @@ export async function simpanKelasAction(
     // Validasi sebenarnya ada di service (kelasInput); id institusi tidak
     // pernah diambil dari form.
     const input = Object.fromEntries(formData) as unknown as KelasInput;
-    if (kelasId) await ubahKelas(ctx, id.parse(kelasId), input);
-    else await buatKelas(ctx, input);
+    if (kelasId) await updateClass(ctx, id.parse(kelasId), input);
+    else await createClass(ctx, input);
     return { message: kelasId ? "Kelas diperbarui." : "Kelas dibuat." };
   });
   revalidatePath("/akademik");
   return r;
 }
 
-export async function hapusKelasAction(kelasId: string): Promise<ActionResult> {
+export async function deleteClassAction(kelasId: string): Promise<ActionResult> {
   const { ctx } = await requireUser("admin_akademik");
   const r = await safe(async () => {
-    await hapusKelas(ctx, id.parse(kelasId));
+    await deleteClass(ctx, id.parse(kelasId));
     return { message: "Kelas dihapus." };
   });
   revalidatePath("/akademik");
@@ -36,16 +36,16 @@ export async function hapusKelasAction(kelasId: string): Promise<ActionResult> {
 }
 
 /** Input datetime-local dianggap WIB (UTC+7). */
-const wib = (v: FormDataEntryValue | null) =>
+const parseWibDate = (v: FormDataEntryValue | null) =>
   typeof v === "string" && v ? new Date(`${v}:00+07:00`) : new Date(Number.NaN);
 
-export async function simpanPeriodeAction(formData: FormData): Promise<ActionResult> {
+export async function savePeriodAction(formData: FormData): Promise<ActionResult> {
   const { ctx } = await requireUser("admin_akademik");
   const r = await safe(async () => {
-    await simpanPeriode(ctx, {
+    await savePeriod(ctx, {
       semesterId: String(formData.get("semesterId")),
-      mulai: wib(formData.get("mulai")),
-      selesai: wib(formData.get("selesai")),
+      mulai: parseWibDate(formData.get("mulai")),
+      selesai: parseWibDate(formData.get("selesai")),
     });
     return { message: "Periode KRS disimpan." };
   });

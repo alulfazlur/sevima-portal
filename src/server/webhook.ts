@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db/client";
-import { cariInstitusiByKode, withTenant } from "@/db/tenant";
+import { findInstitutionByCode, withTenant } from "@/db/tenant";
 import { tagihan, webhookEvents } from "@/db/schema";
 
 type StatusTagihan = "belum_bayar" | "lunas" | "kedaluwarsa";
@@ -48,7 +48,7 @@ type Transisi = {
  *    datang tidak berurutan).
  *  - Jumlah yang tidak cocok tidak otomatis melunasi; ditandai anomali.
  */
-export function tentukanTransisi(input: {
+export function decideTransition(input: {
   status: StatusTagihan;
   event: string;
   jumlahTagihan: number;
@@ -110,7 +110,7 @@ const trunc = (v: unknown, n = 64) => (typeof v === "string" ? v.slice(0, n) : n
  *  - 200 diproses, duplikat, diabaikan, atau anomali (sudah dicatat; retry
  *        tidak akan mengubah hasil sehingga gateway tidak perlu mengulang)
  */
-export async function prosesWebhook(
+export async function processWebhook(
   rawBody: string,
   signature: string | null,
 ): Promise<WebhookResult> {
@@ -132,7 +132,7 @@ export async function prosesWebhook(
   const kode = trunc(kodeMentah, 32);
 
   // Tenant belum terbukti di titik ini: pencarian lewat fungsi definer yang sempit.
-  const inst = kode ? await cariInstitusiByKode(kode) : undefined;
+  const inst = kode ? await findInstitutionByCode(kode) : undefined;
 
   if (!inst || !verifySignature(inst.hmac_secret, rawBody, signature)) {
     const baris = {
@@ -216,7 +216,7 @@ export async function prosesWebhook(
       return { httpStatus: 200, body: { ok: true, hasil: "diabaikan" } };
     }
 
-    const transisi = tentukanTransisi({
+    const transisi = decideTransition({
       status: t.status,
       event: p.event,
       jumlahTagihan: t.jumlah,

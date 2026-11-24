@@ -5,7 +5,7 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ambilKelasAction, batalKelasAction, bayarUkt } from "./actions";
+import { enrollInClassAction, dropClassAction, payTuition } from "./actions";
 
 export function PayButton({ tagihanId, ulang }: { tagihanId: string; ulang?: boolean }) {
   const [pending, start] = useTransition();
@@ -16,7 +16,7 @@ export function PayButton({ tagihanId, ulang }: { tagihanId: string; ulang?: boo
       disabled={pending}
       onClick={() =>
         start(async () => {
-          const r = await bayarUkt(tagihanId);
+          const r = await payTuition(tagihanId);
           if (r && !r.ok) toast.error(r.error);
         })
       }
@@ -68,7 +68,7 @@ function Meter({ terisi, kuota }: { terisi: number; kuota: number }) {
   );
 }
 
-export function KelasCard({
+export function ClassCard({
   kelas,
   terkunci,
   index,
@@ -79,7 +79,7 @@ export function KelasCard({
 }) {
   const [pending, start] = useTransition();
 
-  function jalankan(fn: typeof ambilKelasAction) {
+  function jalankan(fn: typeof enrollInClassAction) {
     start(async () => {
       const r = await fn(kelas.id);
       if (r.ok) toast.success(r.message);
@@ -115,7 +115,7 @@ export function KelasCard({
             variant="outline"
             className="h-10 min-w-28"
             disabled={pending || terkunci}
-            onClick={() => jalankan(batalKelasAction)}
+            onClick={() => jalankan(dropClassAction)}
           >
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : <X aria-hidden />}
             Batalkan
@@ -130,7 +130,7 @@ export function KelasCard({
             Penuh
           </Button>
         ) : (
-          <Button className="h-10 min-w-28" disabled={pending} onClick={() => jalankan(ambilKelasAction)}>
+          <Button className="h-10 min-w-28" disabled={pending} onClick={() => jalankan(enrollInClassAction)}>
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Check aria-hidden />}
             Ambil
           </Button>
@@ -145,7 +145,7 @@ export function KelasCard({
   );
 }
 
-export function BatalButton({ kelasId, disabled }: { kelasId: string; disabled?: boolean }) {
+export function DropButton({ kelasId, disabled }: { kelasId: string; disabled?: boolean }) {
   const [pending, start] = useTransition();
   return (
     <Button
@@ -155,7 +155,7 @@ export function BatalButton({ kelasId, disabled }: { kelasId: string; disabled?:
       disabled={pending || disabled}
       onClick={() =>
         start(async () => {
-          const r = await batalKelasAction(kelasId);
+          const r = await dropClassAction(kelasId);
           if (r.ok) toast.success(r.message);
           else toast.error(r.error);
         })

@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { masuk } from "./helpers";
+import { signIn } from "./helpers";
 
 test.describe("isolasi antar-institusi", () => {
   test("admin keuangan UCD hanya melihat mahasiswa UCD", async ({ page }) => {
-    await masuk(page, "keuangan@ucd.test");
+    await signIn(page, "keuangan@ucd.test");
     await expect(page).toHaveURL(/\/keuangan/);
     await expect(page.getByText("Aulia Rahma")).toBeVisible();
     await expect(page.getByText("Eka Nugraha")).toHaveCount(0);
@@ -16,13 +16,13 @@ test.describe("isolasi antar-institusi", () => {
   });
 
   test("admin keuangan ITBH hanya melihat mahasiswa ITBH (kebalikannya)", async ({ page }) => {
-    await masuk(page, "keuangan@itbh.test");
+    await signIn(page, "keuangan@itbh.test");
     await expect(page.getByText("Eka Nugraha")).toBeVisible();
     await expect(page.getByText("Aulia Rahma")).toHaveCount(0);
   });
 
   test("API mitra: key milik satu institusi hanya membaca data institusi itu", async ({ page }) => {
-    await masuk(page, "operator@ucd.test");
+    await signIn(page, "operator@ucd.test");
     await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "API mitra" }).click();
     await page.getByLabel("Nama mitra").fill("Bank Uji");
     await page.getByRole("button", { name: "Buat API key" }).click();
@@ -48,7 +48,7 @@ test.describe("akses per role", () => {
     await page.goto("/mahasiswa");
     await expect(page).toHaveURL(/\/login/);
 
-    await masuk(page, "mhs1@ucd.test");
+    await signIn(page, "mhs1@ucd.test");
     for (const terlarang of ["/keuangan", "/akademik", "/operator"]) {
       await page.goto(terlarang);
       await expect(page, terlarang).toHaveURL(/\/mahasiswa$/);

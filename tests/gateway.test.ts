@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { simulasi } from "@/app/mock-gateway/pay/[reference]/actions";
+import { simulatePayment } from "@/app/mock-gateway/pay/[reference]/actions";
 import { decodeMockReference, encodeMockReference } from "@/server/gateway";
 
 process.env.SESSION_PASSWORD ??= "x".repeat(40); // nilai uji; kunci referensi diturunkan darinya
@@ -30,10 +30,10 @@ describe("referensi mock gateway tidak bisa dipalsukan", () => {
     expect(decodeMockReference("")).toBeNull();
   });
 
-  it("aksi simulasi menolak referensi palsu dan event di luar daftar", async () => {
+  it("simulatePayment menolak referensi palsu dan event di luar daftar", async () => {
     const palsu = Buffer.from(JSON.stringify(charge)).toString("base64url");
-    expect(await simulasi(palsu, "payment.success", false)).toMatchObject({ ok: false });
-    expect(await simulasi(encodeMockReference(charge), "payment.refund" as never, false)).toMatchObject({
+    expect(await simulatePayment(palsu, "payment.success", false)).toMatchObject({ ok: false });
+    expect(await simulatePayment(encodeMockReference(charge), "payment.refund" as never, false)).toMatchObject({
       ok: false,
       error: "Jenis event tidak dikenal.",
     });

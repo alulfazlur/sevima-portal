@@ -1,5 +1,5 @@
 import { Pool } from "pg";
-import { jalankanMigrasi } from "../src/db/setup";
+import { runMigrations } from "../src/db/setup";
 
 export default async function setup() {
   const url = process.env.TEST_DATABASE_URL!;
@@ -9,6 +9,6 @@ export default async function setup() {
   }
   const pool = new Pool({ connectionString: url });
   // Migrasi + kebijakan RLS + peran portal_app (login dengan APP_DB_PASSWORD).
-  await jalankanMigrasi(pool);
+  await runMigrations(pool);
   await pool.end();
 }

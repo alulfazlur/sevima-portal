@@ -4,7 +4,7 @@ const rupiah = new Intl.NumberFormat("id-ID", {
   maximumFractionDigits: 0,
 });
 
-export const formatRupiah = (n: number) => rupiah.format(n).replace(/\s/g, " ");
+export const formatCurrency = (n: number) => rupiah.format(n).replace(/\s/g, " ");
 
 const tanggal = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
@@ -22,11 +22,11 @@ const tanggalJam = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
 });
 
-export const formatTanggal = (d: Date) => tanggal.format(d);
-export const formatTanggalJam = (d: Date) => `${tanggalJam.format(d)} WIB`;
+export const formatDate = (d: Date) => tanggal.format(d);
+export const formatDateTime = (d: Date) => `${tanggalJam.format(d)} WIB`;
 
 /** "08:00:00" -> "08:00" */
-export const formatJam = (t: string) => t.slice(0, 5);
+export const formatTime = (t: string) => t.slice(0, 5);
 
 export const HARI_LABEL: Record<string, string> = {
   senin: "Senin",

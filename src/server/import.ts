@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { and, eq, inArray } from "drizzle-orm";
 import Papa from "papaparse";
 import { z } from "zod";
-import { emailSudahDipakai, withTenant } from "@/db/tenant";
+import { findTakenEmails, withTenant } from "@/db/tenant";
 import { mahasiswa, semester, tagihan, users } from "@/db/schema";
 import { AppError, requireRole, type Ctx } from "./core";
 
@@ -40,12 +40,12 @@ const ALIAS: Record<string, keyof z.input<typeof rowSchema>> = {
   nominal_ukt: "ukt",
 };
 
-const normHeader = (h: string) => h.replace(/^﻿/, "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+const normalizeHeader = (h: string) => h.replace(/^﻿/, "").trim().toLowerCase().replace(/[\s-]+/g, "_");
 
 export type BarisMentah = { baris: number; data: Record<string, string> };
 
 /** Membaca CSV menjadi baris mentah. `baris` = nomor baris di file (header = 1). */
-export async function bacaFile(nama: string, isi: Buffer): Promise<BarisMentah[]> {
+export async function readCsvFile(nama: string, isi: Buffer): Promise<BarisMentah[]> {
   if (!nama.toLowerCase().endsWith(".csv")) {
     throw new AppError("format_tidak_didukung", "Format file harus .csv.", 415);
   }
@@ -53,7 +53,7 @@ export async function bacaFile(nama: string, isi: Buffer): Promise<BarisMentah[]
   const parsed = Papa.parse<Record<string, string>>(isi.toString("utf8"), {
     header: true,
     skipEmptyLines: "greedy",
-    transformHeader: normHeader,
+    transformHeader: normalizeHeader,
   });
   const rows: BarisMentah[] = parsed.data.map((data, i) => ({ baris: i + 2, data }));
 
@@ -73,14 +73,14 @@ export type ImportHasil = {
   kredensial: { nim: string; nama: string; email: string; passwordSementara: string }[];
 };
 
-const passwordSementara = () => randomBytes(9).toString("base64url"); // 72 bit acak
+const generateTempPassword = () => randomBytes(9).toString("base64url"); // 72 bit acak
 
 /**
  * Impor mahasiswa. Validasi PER BARIS: baris valid tetap masuk (dalam satu
  * transaksi), baris bermasalah dilaporkan beserta alasannya. Setiap
  * mahasiswa langsung mendapat akun dan tagihan UKT semester berjalan.
  */
-export async function importMahasiswa(ctx: Ctx, rows: BarisMentah[]): Promise<ImportHasil> {
+export async function importStudents(ctx: Ctx, rows: BarisMentah[]): Promise<ImportHasil> {
   requireRole(ctx, "operator");
 
   const [sem] = await withTenant(ctx.institusiId, (tx) =>
@@ -141,7 +141,7 @@ export async function importMahasiswa(ctx: Ctx, rows: BarisMentah[]): Promise<Im
         ),
         // users.email unik GLOBAL: pengecekan lintas institusi lewat fungsi definer yang
         // hanya mengembalikan email yang sudah terpakai (bukan data milik institusi lain).
-        emailSudahDipakai(emails),
+        findTakenEmails(emails),
       ])
     : [[], new Set<string>()];
   const nimSet = new Set(nimAda.map((r) => r.nim));
@@ -162,7 +162,7 @@ export async function importMahasiswa(ctx: Ctx, rows: BarisMentah[]): Promise<Im
     // dan menjaga waktu import tetap singkat.
     const akun = await Promise.all(
       diterima.map(async ({ v }) => {
-        const pw = passwordSementara();
+        const pw = generateTempPassword();
         return { v, pw, hash: await bcrypt.hash(pw, 8) };
       }),
     );

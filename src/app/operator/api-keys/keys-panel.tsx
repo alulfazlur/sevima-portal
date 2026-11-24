@@ -6,9 +6,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { buatApiKeyAction, cabutApiKeyAction } from "../actions";
+import { createApiKeyAction, revokeApiKeyAction } from "../actions";
 
-export function BuatKeyForm() {
+export function CreateKeyForm() {
   const [pending, start] = useTransition();
   const [baru, setBaru] = useState<{ key: string; prefix: string } | null>(null);
   const [salin, setSalin] = useState(false);
@@ -18,7 +18,7 @@ export function BuatKeyForm() {
       <form
         action={(fd) =>
           start(async () => {
-            const r = await buatApiKeyAction(String(fd.get("nama") ?? ""));
+            const r = await createApiKeyAction(String(fd.get("nama") ?? ""));
             if (r.ok && r.data) {
               setBaru(r.data);
               setSalin(false);
@@ -70,7 +70,7 @@ export function BuatKeyForm() {
   );
 }
 
-export function CabutButton({ id, nama }: { id: string; nama: string }) {
+export function RevokeButton({ id, nama }: { id: string; nama: string }) {
   const [konfirmasi, setKonfirmasi] = useState(false);
   const [pending, start] = useTransition();
 
@@ -83,7 +83,7 @@ export function CabutButton({ id, nama }: { id: string; nama: string }) {
       onBlur={() => setKonfirmasi(false)}
       onClick={() =>
         start(async () => {
-          const r = await cabutApiKeyAction(id);
+          const r = await revokeApiKeyAction(id);
           if (r.ok) toast.success(r.message);
           else toast.error(r.error);
           setKonfirmasi(false);

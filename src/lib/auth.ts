@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { cariUserById } from "@/db/tenant";
+import { findUserById } from "@/db/tenant";
 import type { Ctx, Role } from "@/server/core";
 import { HOME_BY_ROLE } from "./roles";
 import { getSession } from "./session";
@@ -15,7 +15,7 @@ export const getCurrentUser = cache(async () => {
   if (!session.userId) return null;
   // Tenant belum diketahui sebelum pengguna dikenali, jadi lewat fungsi definer
   // (hanya mengembalikan baris pengguna ini + nama/kode institusinya).
-  const u = await cariUserById(session.userId);
+  const u = await findUserById(session.userId);
   if (!u) return null;
   return {
     id: u.id,

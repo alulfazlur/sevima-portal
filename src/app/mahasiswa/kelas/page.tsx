@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
-import { formatJam, HARI_LABEL } from "@/lib/format";
-import { daftarKelasMahasiswa, statusAksesKrs } from "@/server/krs";
-import { KelasCard } from "../client-parts";
+import { formatTime, HARI_LABEL } from "@/lib/format";
+import { listClassesForStudent, getEnrollmentAccess } from "@/server/krs";
+import { ClassCard } from "../client-parts";
 import { LockBanner } from "../lock-banner";
 
 export const metadata: Metadata = { title: "Daftar kelas" };
 
-export default async function KelasPage() {
+export default async function ClassesPage() {
   const { ctx } = await requireUser("mahasiswa");
-  const [akses, daftar] = await Promise.all([statusAksesKrs(ctx), daftarKelasMahasiswa(ctx)]);
+  const [akses, daftar] = await Promise.all([getEnrollmentAccess(ctx), listClassesForStudent(ctx)]);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -32,7 +32,7 @@ export default async function KelasPage() {
       ) : (
         <ul className="grid gap-3 md:grid-cols-2 md:gap-4">
           {daftar.map((k, i) => (
-            <KelasCard
+            <ClassCard
               key={k.id}
               index={i}
               terkunci={!akses.terbuka}
@@ -46,7 +46,7 @@ export default async function KelasPage() {
                 sisa: k.sisa,
                 diambil: k.diambil,
                 hari: HARI_LABEL[k.hari] ?? k.hari,
-                jam: `${formatJam(k.jamMulai)}–${formatJam(k.jamSelesai)}`,
+                jam: `${formatTime(k.jamMulai)}–${formatTime(k.jamSelesai)}`,
               }}
             />
           ))}

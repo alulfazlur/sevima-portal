@@ -19,10 +19,10 @@ type MockCharge = { institusi: string; nomor: string; jumlah: number };
  * Referensi ditandatangani (HMAC) dengan kunci yang diturunkan dari
  * SESSION_PASSWORD. Tanpa ini, siapa pun bisa menyusun referensi untuk tagihan
  * mana pun lalu memakai halaman mock sebagai "mesin tanda tangan" webhook.
- * Dengan tanda tangan, hanya referensi yang dibuat server (lewat mulaiPembayaran
+ * Dengan tanda tangan, hanya referensi yang dibuat server (lewat startPayment
  * oleh mahasiswa yang login, untuk tagihannya sendiri) yang bisa dipakai.
  */
-function tandai(payload: string) {
+function signReference(payload: string) {
   const dasar = process.env.SESSION_PASSWORD;
   if (!dasar) throw new Error("SESSION_PASSWORD belum diatur.");
   const kunci = createHmac("sha256", dasar).update("mock-gateway-reference-v1").digest();
@@ -31,7 +31,7 @@ function tandai(payload: string) {
 
 export function encodeMockReference(c: MockCharge) {
   const payload = Buffer.from(JSON.stringify(c)).toString("base64url");
-  return `${payload}.${tandai(payload)}`;
+  return `${payload}.${signReference(payload)}`;
 }
 
 export function decodeMockReference(ref: string): MockCharge | null {
@@ -39,7 +39,7 @@ export function decodeMockReference(ref: string): MockCharge | null {
     const [payload, sig, ekstra] = ref.split(".");
     if (!payload || !sig || ekstra !== undefined) return null;
     const a = Buffer.from(sig);
-    const b = Buffer.from(tandai(payload));
+    const b = Buffer.from(signReference(payload));
     if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
     const c = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
     if (
@@ -73,7 +73,7 @@ export type MockEvent = "payment.success" | "payment.expired";
  * Sisi "gateway" dari mock: membuat payload, menandatangani dengan secret
  * institusi (dari env HMAC_SECRET_<KODE>), lalu memanggil webhook aplikasi.
  */
-export async function kirimWebhookMock(input: {
+export async function sendMockWebhook(input: {
   institusiKode: string;
   nomorTagihan: string;
   jumlah?: number;

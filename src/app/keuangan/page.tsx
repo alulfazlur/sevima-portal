@@ -5,9 +5,9 @@ import { z } from "zod";
 import { StatusBadge } from "@/components/status-badge";
 import { Input } from "@/components/ui/input";
 import { requireUser } from "@/lib/auth";
-import { formatRupiah, formatTanggal } from "@/lib/format";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { daftarTagihanInstitusi, ringkasanTagihan, type StatusTagihan } from "@/server/tagihan";
+import { listInstitutionInvoices, getInvoiceSummary, type StatusTagihan } from "@/server/tagihan";
 
 export const metadata: Metadata = { title: "Tagihan UKT" };
 
@@ -29,7 +29,7 @@ function href(p: { status?: string; q?: string; page?: number }) {
   return s ? `/keuangan?${s}` : "/keuangan";
 }
 
-export default async function KeuanganPage(props: PageProps<"/keuangan">) {
+export default async function FinancePage(props: PageProps<"/keuangan">) {
   const { ctx } = await requireUser("admin_keuangan");
   const sp = await props.searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -39,8 +39,8 @@ export default async function KeuanganPage(props: PageProps<"/keuangan">) {
   const page = Math.max(1, Number.parseInt(one(sp.page) ?? "1", 10) || 1);
 
   const [data, ringkasan] = await Promise.all([
-    daftarTagihanInstitusi(ctx, { status, q, page }),
-    ringkasanTagihan(ctx),
+    listInstitutionInvoices(ctx, { status, q, page }),
+    getInvoiceSummary(ctx),
   ]);
   const semua = ringkasan.belum_bayar + ringkasan.lunas + ringkasan.kedaluwarsa;
   const jumlah = (v: StatusTagihan | undefined) => (v ? ringkasan[v] : semua);
@@ -127,8 +127,8 @@ export default async function KeuanganPage(props: PageProps<"/keuangan">) {
                       <p className="font-mono text-xs text-muted-foreground">{r.nim}</p>
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{r.semester}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{formatRupiah(r.jumlah)}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{formatTanggal(r.jatuhTempo)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{formatCurrency(r.jumlah)}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{formatDate(r.jatuhTempo)}</td>
                     <td className="px-4 py-3">
                       <StatusBadge status={r.status} />
                     </td>

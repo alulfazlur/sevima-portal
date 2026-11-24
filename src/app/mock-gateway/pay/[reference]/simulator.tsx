@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { simulasi, type SimulasiHasil } from "./actions";
+import { simulatePayment, type SimulasiHasil } from "./actions";
 
 export function Simulator({ reference }: { reference: string }) {
   const [hasil, setHasil] = useState<SimulasiHasil | null>(null);
@@ -12,7 +12,7 @@ export function Simulator({ reference }: { reference: string }) {
   const [pending, start] = useTransition();
 
   const kirim = (event: "payment.success" | "payment.expired") =>
-    start(async () => setHasil(await simulasi(reference, event, idTetap)));
+    start(async () => setHasil(await simulatePayment(reference, event, idTetap)));
 
   return (
     <div className="space-y-5">

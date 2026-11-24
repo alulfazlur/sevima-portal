@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
-import { formatJam, HARI_LABEL } from "@/lib/format";
-import { daftarKelasAdmin, daftarSemester } from "@/server/akademik";
-import { HapusKelasButton, KelasFormDialog } from "./kelas-form";
+import { formatTime, HARI_LABEL } from "@/lib/format";
+import { listClassesForAdmin, listSemesters } from "@/server/akademik";
+import { DeleteClassButton, ClassFormDialog } from "./kelas-form";
 
 export const metadata: Metadata = { title: "Kelola kelas" };
 
-export default async function AkademikPage() {
+export default async function AcademicPage() {
   const { ctx } = await requireUser("admin_akademik");
-  const [kelas, semesters] = await Promise.all([daftarKelasAdmin(ctx), daftarSemester(ctx)]);
+  const [kelas, semesters] = await Promise.all([listClassesForAdmin(ctx), listSemesters(ctx)]);
 
   return (
     <div className="space-y-8">
@@ -17,7 +17,7 @@ export default async function AkademikPage() {
           <p className="eyebrow">Admin akademik</p>
           <h1 className="mt-2 text-4xl md:text-5xl">Kelola kelas</h1>
         </div>
-        <KelasFormDialog semesters={semesters} />
+        <ClassFormDialog semesters={semesters} />
       </header>
 
       <div className="rise overflow-hidden rounded-xl border bg-card" style={{ "--i": 1 } as React.CSSProperties}>
@@ -48,7 +48,7 @@ export default async function AkademikPage() {
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{k.semester}</td>
                     <td className="px-4 py-3 text-muted-foreground">
-                      {HARI_LABEL[k.hari]} · {formatJam(k.jamMulai)}–{formatJam(k.jamSelesai)}
+                      {HARI_LABEL[k.hari]} · {formatTime(k.jamMulai)}–{formatTime(k.jamSelesai)}
                     </td>
                     <td className="px-4 py-3 tabular-nums">{k.sks}</td>
                     <td className="px-4 py-3 tabular-nums">
@@ -58,8 +58,8 @@ export default async function AkademikPage() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1">
-                        <KelasFormDialog semesters={semesters} kelas={k} />
-                        <HapusKelasButton id={k.id} kode={k.kode} terisi={k.terisi} />
+                        <ClassFormDialog semesters={semesters} kelas={k} />
+                        <DeleteClassButton id={k.id} kode={k.kode} terisi={k.terisi} />
                       </div>
                     </td>
                   </tr>

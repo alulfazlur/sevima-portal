@@ -4,16 +4,16 @@ import Link from "next/link";
 import { StatusBadge } from "@/components/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
-import { formatRupiah, formatTanggal, formatTanggalJam } from "@/lib/format";
-import { statusAksesKrs } from "@/server/krs";
-import { tagihanSaya } from "@/server/tagihan";
+import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
+import { getEnrollmentAccess } from "@/server/krs";
+import { getMyInvoice } from "@/server/tagihan";
 import { PayButton } from "./client-parts";
 
 export const metadata: Metadata = { title: "Tagihan UKT" };
 
-export default async function TagihanPage() {
+export default async function InvoicePage() {
   const { user, ctx } = await requireUser("mahasiswa");
-  const [tagihan, akses] = await Promise.all([tagihanSaya(ctx), statusAksesKrs(ctx)]);
+  const [tagihan, akses] = await Promise.all([getMyInvoice(ctx), getEnrollmentAccess(ctx)]);
   const namaDepan = user.nama.split(" ")[0];
 
   return (
@@ -37,7 +37,7 @@ export default async function TagihanPage() {
               <p className="eyebrow">Tagihan UKT</p>
               <StatusBadge status={tagihan.status} />
             </div>
-            <p className="figure mt-6 text-[clamp(2.75rem,13vw,4.5rem)]">{formatRupiah(tagihan.jumlah)}</p>
+            <p className="figure mt-6 text-[clamp(2.75rem,13vw,4.5rem)]">{formatCurrency(tagihan.jumlah)}</p>
             <dl className="mt-6 grid grid-cols-2 gap-4 text-sm">
               <div>
                 <dt className="eyebrow">Nomor</dt>
@@ -47,8 +47,8 @@ export default async function TagihanPage() {
                 <dt className="eyebrow">{tagihan.status === "lunas" ? "Dibayar" : "Jatuh tempo"}</dt>
                 <dd className="mt-1">
                   {tagihan.status === "lunas" && tagihan.dibayarPada
-                    ? formatTanggalJam(tagihan.dibayarPada)
-                    : formatTanggal(tagihan.jatuhTempo)}
+                    ? formatDateTime(tagihan.dibayarPada)
+                    : formatDate(tagihan.jatuhTempo)}
                 </dd>
               </div>
             </dl>
@@ -84,21 +84,21 @@ export default async function TagihanPage() {
       )}
 
       <ol className="rise space-y-0" style={{ "--i": 3 } as React.CSSProperties} aria-label="Langkah berikutnya">
-        <Langkah n={1} judul="Bayar UKT" selesai={akses.tagihan?.status === "lunas"} aktif={akses.tagihan?.status !== "lunas"} />
-        <Langkah
+        <Step n={1} judul="Bayar UKT" selesai={akses.tagihan?.status === "lunas"} aktif={akses.tagihan?.status !== "lunas"} />
+        <Step
           n={2}
           judul="Pilih kelas"
           terkunci={!akses.terbuka}
           aktif={akses.terbuka}
           keterangan={akses.terbuka ? undefined : akses.pesan}
         />
-        <Langkah n={3} judul="Periksa KRS dan total SKS" terkunci={!akses.terbuka} last />
+        <Step n={3} judul="Periksa KRS dan total SKS" terkunci={!akses.terbuka} last />
       </ol>
     </div>
   );
 }
 
-function Langkah({
+function Step({
   n,
   judul,
   selesai,
