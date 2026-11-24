@@ -13,7 +13,7 @@ AI coding assistant (Claude Code) menjadi pengeksekusi; keputusan arah dibuat be
   sebelum ada kode. Pemilihan stack (Next.js) dan shadcn/ui adalah keputusan Anda.
 - **Implementasi**: skema Drizzle dan migrasi, service bisnis (`src/server/*`), route handler, halaman UI,
   seed, Docker Compose.
-- **Test**: seluruh 88 test ditulis bersama AI. Untuk memastikan test benar-benar menjaga aturan, aturan inti
+- **Test**: seluruh 106 test ditulis bersama AI. Untuk memastikan test benar-benar menjaga aturan, aturan inti
   dirusak sementara (mematikan syarat lunas, guard kuota, idempotensi) dan terbukti ada test yang gagal
   (6, 2, dan 5 test), lalu kode dipulihkan.
 - **Dokumen**: README, CLAUDE.md, DECISIONS.md (draf oleh AI).
@@ -48,8 +48,9 @@ Anda tinjau dan pahami sendiri.
 ## Kalau mengulang dari awal, apa yang akan saya ubah
 
 Draf (sunting sesuai pendapat Anda):
-- Menambah **Row-Level Security** Postgres sejak awal sebagai lapisan kedua isolasi tenant, bukan hanya FK komposit
-  dan disiplin `Ctx`.
+- Merancang **Row-Level Security** Postgres sejak awal. RLS baru ditambahkan belakangan (sesi terpisah) dan memaksa
+  semua service dipindah ke `withTenant()`, plus dua koneksi database dan fungsi `SECURITY DEFINER` untuk login/webhook.
+  Mengerjakannya dari awal akan lebih murah.
 - Menulis **test end-to-end di browser** (Playwright) untuk alur bayar → KRS. Verifikasi UI pada pengerjaan ini
   terbatas pada render server per role, karena browser tidak tersedia; klik tombol dan server action diuji
   lewat test service, bukan lewat browser.
