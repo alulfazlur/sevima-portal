@@ -7,8 +7,8 @@ import { Label } from "@/components/ui/label";
 import { login } from "./actions";
 
 export type DemoGroup = {
-  kampus: string;
-  akun: { label: string; email: string; catatan?: string }[];
+  campus: string;
+  accounts: { label: string; email: string; note?: string }[];
 };
 
 export function LoginForm({ demo }: { demo?: { password: string; groups: DemoGroup[] } }) {
@@ -16,7 +16,7 @@ export function LoginForm({ demo }: { demo?: { password: string; groups: DemoGro
   const email = useRef<HTMLInputElement>(null);
   const password = useRef<HTMLInputElement>(null);
 
-  function isi(e: string) {
+  function fillForm(e: string) {
     if (email.current) email.current.value = e;
     if (password.current && demo) password.current.value = demo.password;
     password.current?.focus();
@@ -69,19 +69,19 @@ export function LoginForm({ demo }: { demo?: { password: string; groups: DemoGro
           </h2>
           <div className="mt-4 space-y-4">
             {demo.groups.map((g) => (
-              <div key={g.kampus}>
-                <p className="mb-2 text-sm font-medium">{g.kampus}</p>
+              <div key={g.campus}>
+                <p className="mb-2 text-sm font-medium">{g.campus}</p>
                 <div className="flex flex-wrap gap-2">
-                  {g.akun.map((a) => (
+                  {g.accounts.map((a) => (
                     <button
                       key={a.email}
                       type="button"
-                      onClick={() => isi(a.email)}
+                      onClick={() => fillForm(a.email)}
                       title={a.email}
                       className="rounded-full border bg-card px-3 py-1.5 text-xs transition-colors hover:border-primary hover:text-primary focus-visible:outline-2"
                     >
                       {a.label}
-                      {a.catatan && <span className="ml-1 text-muted-foreground">· {a.catatan}</span>}
+                      {a.note && <span className="ml-1 text-muted-foreground">· {a.note}</span>}
                     </button>
                   ))}
                 </div>

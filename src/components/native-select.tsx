@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** <select> native bergaya shadcn: aksesibel dan nyaman di layar sentuh. */
+/** Native <select> in shadcn style: accessible and comfortable on touch screens. */
 export function NativeSelect({ className, children, ...props }: React.ComponentProps<"select">) {
   return (
     <div className="relative">

@@ -20,7 +20,7 @@ kampus (import mahasiswa + API key mitra), dan API read-only untuk mitra.
 ## Arsitektur singkat
 ```
 src/db/        schema.ts (Drizzle), migrasi di /drizzle, seed.ts
-src/server/    LOGIKA BISNIS (tanpa Next/React): webhook, krs, tagihan, akademik, import, apikeys, gateway
+src/server/    LOGIKA BISNIS (tanpa Next/React): webhook, enrollment, invoices, academic, import, apikeys, gateway
 src/lib/       auth (sesi + requireUser), format, flags
 src/app/       halaman + server actions + route handler (/api/webhooks/gateway, /api/v1/*)
 tests/         Vitest melawan Postgres sungguhan
@@ -29,21 +29,21 @@ Alur: halaman/server action → `requireUser(role)` → `Ctx` → fungsi di `src
 UI tidak berisi aturan bisnis; semua aturan ada di `src/server`.
 
 ## Aturan bisnis penting
-1. **Multi-institusi.** Setiap tabel data punya `institusi_id`. Pengguna hanya boleh mengakses data
-   institusinya sendiri. Nomor tagihan unik **per institusi** (`UNIQUE(institusi_id, nomor)`), boleh sama antar institusi.
+1. **Multi-institusi.** Setiap tabel data punya `institution_id`. Pengguna hanya boleh mengakses data
+   institusinya sendiri. Nomor tagihan unik **per institusi** (`UNIQUE(institution_id, number)`), boleh sama antar institusi.
 2. **UKT lunas sebelum KRS (aturan C1), ditegakkan di SERVER.** Mahasiswa hanya bisa mengambil kelas bila
-   tagihan UKT semester berjalan berstatus `lunas` dan periode KRS sedang terbuka. Aturan ini didefinisikan
-   SATU kali di `checkEnrollmentAccess` (`src/server/krs.ts`) dan dipakai oleh `enrollInClass` (penegakan) dan UI (alasan terkunci).
-3. **Kuota tidak boleh terlampaui.** Naik-turunnya `kelas.terisi` hanya lewat UPDATE atomik bersyarat di
-   `enrollInClass`/`dropClass`, dalam transaksi. `CHECK (terisi <= kuota)` adalah jaring pengaman.
+   tagihan UKT semester berjalan berstatus `paid` dan periode KRS sedang terbuka. Aturan ini didefinisikan
+   SATU kali di `checkEnrollmentAccess` (`src/server/enrollment.ts`) dan dipakai oleh `enrollInClass` (penegakan) dan UI (alasan terkunci).
+3. **Kuota tidak boleh terlampaui.** Naik-turunnya `classes.enrolled_count` hanya lewat UPDATE atomik bersyarat di
+   `enrollInClass`/`dropClass`, dalam transaksi. `CHECK (enrolled_count <= quota)` adalah jaring pengaman.
 4. **Webhook.** Signature `X-Signature` = HMAC-SHA256(secret **institusi**, **raw body**), dibandingkan constant-time.
-   Idempotensi lewat `webhook_events.event_key`. `lunas` bersifat final; `payment.success` menang atas `expired`.
+   Idempotensi lewat `webhook_events.event_key`. `paid` bersifat final; `payment.success` menang atas `expired`.
    Setiap notifikasi dicatat di `webhook_events`.
 5. **API mitra** read-only, institusi ditentukan oleh API key (bukan parameter), hanya data yang perlu
    (NIM, nama, prodi, angkatan, status UKT, KRS), tanpa email/ID internal.
 
 ## Konvensi kode
-- Bahasa UI dan pesan galat: Indonesia. Identifier domain memakai istilah Indonesia (`tagihan`, `kelas`, `institusi`).
+- Bahasa UI, dokumen, dan pesan galat: Indonesia. Semua yang lain (nama kode, skema DB, nilai status, field JSON, URL/route, komentar, judul test) berbahasa Inggris (`invoice`, `class`, `institution`).
 - Fungsi service menerima `ctx: Ctx` sebagai argumen pertama dan memanggil `requireRole(ctx, ...)`.
 - Galat yang boleh dilihat pengguna dilempar sebagai `AppError(code, message, status)`; server action
   membungkusnya dengan `safe()` (`src/lib/action.ts`).
@@ -53,9 +53,9 @@ UI tidak berisi aturan bisnis; semua aturan ada di `src/server`.
 - Commit kecil dengan pesan bermakna; setiap perubahan aturan bisnis disertai test.
 
 ## Hal yang tidak boleh dilakukan AI
-- **Jangan mengakses data lintas institusi.** Dilarang query ke tabel bertenant tanpa `eq(<tabel>.institusiId, ctx.institusiId)`.
-  `institusiId` HANYA boleh berasal dari `Ctx` (sesi) atau dari API key, **tidak pernah** dari body/query/form/URL.
-- **Semua akses data tenant WAJIB lewat `withTenant(institusiId, tx => ...)`** (`src/db/tenant.ts`), bukan `db` langsung.
+- **Jangan mengakses data lintas institusi.** Dilarang query ke tabel bertenant tanpa `eq(<tabel>.institutionId, ctx.institutionId)`.
+  `institutionId` HANYA boleh berasal dari `Ctx` (sesi) atau dari API key, **tidak pernah** dari body/query/form/URL.
+- **Semua akses data tenant WAJIB lewat `withTenant(institutionId, tx => ...)`** (`src/db/tenant.ts`), bukan `db` langsung.
   Query `db` tanpa konteks tidak akan mengembalikan apa pun (RLS fail-closed); jangan "memperbaikinya" dengan klien admin.
 - **Jangan mengimpor `@/db/admin` dari `src/app`, `src/server`, `src/lib`, atau `src/components`** (melewati RLS; ESLint menolaknya).
   Klien itu hanya untuk migrasi, seed, dan test.
@@ -63,7 +63,7 @@ UI tidak berisi aturan bisnis; semua aturan ada di `src/server`.
   `SECURITY DEFINER` baru tanpa alasan tertulis di DECISIONS.md. Perubahan RLS wajib disertai test di `tests/rls.test.ts`.
 - Jangan memindahkan aturan "UKT lunas sebelum KRS" ke UI saja, dan jangan membuat jalur kedua untuk
   menambah peserta kelas selain `enrollInClass`.
-- Jangan mengubah `kelas.terisi` di luar `enrollInClass`/`dropClass`.
+- Jangan mengubah `classes.enrolled_count` di luar `enrollInClass`/`dropClass`.
 - Jangan menghitung signature dari JSON yang sudah di-parse ulang; selalu dari raw body.
 - Jangan menulis secret (HMAC, SESSION_PASSWORD, API key) ke repositori, log, atau jawaban. Jangan membaca atau
   mencetak isi `.env`; hanya `.env.example`.

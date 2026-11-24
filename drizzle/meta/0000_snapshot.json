@@ -1,5 +1,5 @@
 {
-  "id": "ba2b77d8-4210-40c4-8bbc-98e9ea9349e6",
+  "id": "f0b6b464-cb06-49e5-8c14-886067ef0322",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -15,14 +15,14 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "institusi_id": {
-          "name": "institusi_id",
+        "institution_id": {
+          "name": "institution_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "nama_mitra": {
-          "name": "nama_mitra",
+        "partner_name": {
+          "name": "partner_name",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -64,7 +64,7 @@
           "name": "api_keys_inst_idx",
           "columns": [
             {
-              "expression": "institusi_id",
+              "expression": "institution_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -77,12 +77,12 @@
         }
       },
       "foreignKeys": {
-        "api_keys_institusi_id_institusi_id_fk": {
-          "name": "api_keys_institusi_id_institusi_id_fk",
+        "api_keys_institution_id_institutions_id_fk": {
+          "name": "api_keys_institution_id_institutions_id_fk",
           "tableFrom": "api_keys",
-          "tableTo": "institusi",
+          "tableTo": "institutions",
           "columnsFrom": [
-            "institusi_id"
+            "institution_id"
           ],
           "columnsTo": [
             "id"
@@ -105,8 +105,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.institusi": {
-      "name": "institusi",
+    "public.classes": {
+      "name": "classes",
       "schema": "",
       "columns": {
         "id": {
@@ -116,14 +116,357 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "kode": {
-          "name": "kode",
+        "institution_id": {
+          "name": "institution_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "semester_id": {
+          "name": "semester_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "nama": {
-          "name": "nama",
+        "course_name": {
+          "name": "course_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "credits": {
+          "name": "credits",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quota": {
+          "name": "quota",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enrolled_count": {
+          "name": "enrolled_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "weekday": {
+          "name": "weekday",
+          "type": "weekday",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "start_time": {
+          "name": "start_time",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "end_time": {
+          "name": "end_time",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "classes_institution_id_institutions_id_fk": {
+          "name": "classes_institution_id_institutions_id_fk",
+          "tableFrom": "classes",
+          "tableTo": "institutions",
+          "columnsFrom": [
+            "institution_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "classes_semester_fk": {
+          "name": "classes_semester_fk",
+          "tableFrom": "classes",
+          "tableTo": "semesters",
+          "columnsFrom": [
+            "institution_id",
+            "semester_id"
+          ],
+          "columnsTo": [
+            "institution_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "classes_inst_id_uq": {
+          "name": "classes_inst_id_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "institution_id",
+            "id"
+          ]
+        },
+        "classes_inst_semester_code_uq": {
+          "name": "classes_inst_semester_code_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "institution_id",
+            "semester_id",
+            "code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "classes_quota_ck": {
+          "name": "classes_quota_ck",
+          "value": "\"classes\".\"enrolled_count\" >= 0 AND \"classes\".\"enrolled_count\" <= \"classes\".\"quota\""
+        },
+        "classes_credits_ck": {
+          "name": "classes_credits_ck",
+          "value": "\"classes\".\"credits\" BETWEEN 1 AND 6"
+        },
+        "classes_time_ck": {
+          "name": "classes_time_ck",
+          "value": "\"classes\".\"start_time\" < \"classes\".\"end_time\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.enrollment_items": {
+      "name": "enrollment_items",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "institution_id": {
+          "name": "institution_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "student_id": {
+          "name": "student_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "class_id": {
+          "name": "class_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "enrollment_items_class_idx": {
+          "name": "enrollment_items_class_idx",
+          "columns": [
+            {
+              "expression": "class_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "enrollment_items_institution_id_institutions_id_fk": {
+          "name": "enrollment_items_institution_id_institutions_id_fk",
+          "tableFrom": "enrollment_items",
+          "tableTo": "institutions",
+          "columnsFrom": [
+            "institution_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "enrollment_items_student_fk": {
+          "name": "enrollment_items_student_fk",
+          "tableFrom": "enrollment_items",
+          "tableTo": "students",
+          "columnsFrom": [
+            "institution_id",
+            "student_id"
+          ],
+          "columnsTo": [
+            "institution_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "enrollment_items_class_fk": {
+          "name": "enrollment_items_class_fk",
+          "tableFrom": "enrollment_items",
+          "tableTo": "classes",
+          "columnsFrom": [
+            "institution_id",
+            "class_id"
+          ],
+          "columnsTo": [
+            "institution_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "enrollment_items_student_class_uq": {
+          "name": "enrollment_items_student_class_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "student_id",
+            "class_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.enrollment_periods": {
+      "name": "enrollment_periods",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "institution_id": {
+          "name": "institution_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "semester_id": {
+          "name": "semester_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "enrollment_periods_institution_id_institutions_id_fk": {
+          "name": "enrollment_periods_institution_id_institutions_id_fk",
+          "tableFrom": "enrollment_periods",
+          "tableTo": "institutions",
+          "columnsFrom": [
+            "institution_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "enrollment_periods_semester_fk": {
+          "name": "enrollment_periods_semester_fk",
+          "tableFrom": "enrollment_periods",
+          "tableTo": "semesters",
+          "columnsFrom": [
+            "institution_id",
+            "semester_id"
+          ],
+          "columnsTo": [
+            "institution_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "enrollment_periods_inst_semester_uq": {
+          "name": "enrollment_periods_inst_semester_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "institution_id",
+            "semester_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "enrollment_periods_range_ck": {
+          "name": "enrollment_periods_range_ck",
+          "value": "\"enrollment_periods\".\"starts_at\" < \"enrollment_periods\".\"ends_at\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.institutions": {
+      "name": "institutions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -146,11 +489,11 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "institusi_kode_unique": {
-          "name": "institusi_kode_unique",
+        "institutions_code_unique": {
+          "name": "institutions_code_unique",
           "nullsNotDistinct": false,
           "columns": [
-            "kode"
+            "code"
           ]
         }
       },
@@ -158,8 +501,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.kelas": {
-      "name": "kelas",
+    "public.invoices": {
+      "name": "invoices",
       "schema": "",
       "columns": {
         "id": {
@@ -169,8 +512,14 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "institusi_id": {
-          "name": "institusi_id",
+        "institution_id": {
+          "name": "institution_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "student_id": {
+          "name": "student_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -181,591 +530,34 @@
           "primaryKey": false,
           "notNull": true
         },
-        "kode": {
-          "name": "kode",
+        "number": {
+          "name": "number",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "mata_kuliah": {
-          "name": "mata_kuliah",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sks": {
-          "name": "sks",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kuota": {
-          "name": "kuota",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "terisi": {
-          "name": "terisi",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "hari": {
-          "name": "hari",
-          "type": "hari",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "jam_mulai": {
-          "name": "jam_mulai",
-          "type": "time",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "jam_selesai": {
-          "name": "jam_selesai",
-          "type": "time",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "kelas_institusi_id_institusi_id_fk": {
-          "name": "kelas_institusi_id_institusi_id_fk",
-          "tableFrom": "kelas",
-          "tableTo": "institusi",
-          "columnsFrom": [
-            "institusi_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "kelas_semester_fk": {
-          "name": "kelas_semester_fk",
-          "tableFrom": "kelas",
-          "tableTo": "semester",
-          "columnsFrom": [
-            "institusi_id",
-            "semester_id"
-          ],
-          "columnsTo": [
-            "institusi_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "kelas_inst_id_uq": {
-          "name": "kelas_inst_id_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "institusi_id",
-            "id"
-          ]
-        },
-        "kelas_inst_semester_kode_uq": {
-          "name": "kelas_inst_semester_kode_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "institusi_id",
-            "semester_id",
-            "kode"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "kelas_kuota_ck": {
-          "name": "kelas_kuota_ck",
-          "value": "\"kelas\".\"terisi\" >= 0 AND \"kelas\".\"terisi\" <= \"kelas\".\"kuota\""
-        },
-        "kelas_sks_ck": {
-          "name": "kelas_sks_ck",
-          "value": "\"kelas\".\"sks\" BETWEEN 1 AND 6"
-        },
-        "kelas_jam_ck": {
-          "name": "kelas_jam_ck",
-          "value": "\"kelas\".\"jam_mulai\" < \"kelas\".\"jam_selesai\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.krs_item": {
-      "name": "krs_item",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "institusi_id": {
-          "name": "institusi_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mahasiswa_id": {
-          "name": "mahasiswa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kelas_id": {
-          "name": "kelas_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "krs_kelas_idx": {
-          "name": "krs_kelas_idx",
-          "columns": [
-            {
-              "expression": "kelas_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "krs_item_institusi_id_institusi_id_fk": {
-          "name": "krs_item_institusi_id_institusi_id_fk",
-          "tableFrom": "krs_item",
-          "tableTo": "institusi",
-          "columnsFrom": [
-            "institusi_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "krs_mahasiswa_fk": {
-          "name": "krs_mahasiswa_fk",
-          "tableFrom": "krs_item",
-          "tableTo": "mahasiswa",
-          "columnsFrom": [
-            "institusi_id",
-            "mahasiswa_id"
-          ],
-          "columnsTo": [
-            "institusi_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "krs_kelas_fk": {
-          "name": "krs_kelas_fk",
-          "tableFrom": "krs_item",
-          "tableTo": "kelas",
-          "columnsFrom": [
-            "institusi_id",
-            "kelas_id"
-          ],
-          "columnsTo": [
-            "institusi_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "krs_mhs_kelas_uq": {
-          "name": "krs_mhs_kelas_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "mahasiswa_id",
-            "kelas_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.mahasiswa": {
-      "name": "mahasiswa",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "institusi_id": {
-          "name": "institusi_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "nim": {
-          "name": "nim",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nama": {
-          "name": "nama",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "prodi": {
-          "name": "prodi",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "angkatan": {
-          "name": "angkatan",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "mahasiswa_institusi_id_institusi_id_fk": {
-          "name": "mahasiswa_institusi_id_institusi_id_fk",
-          "tableFrom": "mahasiswa",
-          "tableTo": "institusi",
-          "columnsFrom": [
-            "institusi_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "mahasiswa_user_fk": {
-          "name": "mahasiswa_user_fk",
-          "tableFrom": "mahasiswa",
-          "tableTo": "users",
-          "columnsFrom": [
-            "institusi_id",
-            "user_id"
-          ],
-          "columnsTo": [
-            "institusi_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "mahasiswa_inst_id_uq": {
-          "name": "mahasiswa_inst_id_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "institusi_id",
-            "id"
-          ]
-        },
-        "mahasiswa_inst_nim_uq": {
-          "name": "mahasiswa_inst_nim_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "institusi_id",
-            "nim"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.periode_krs": {
-      "name": "periode_krs",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "institusi_id": {
-          "name": "institusi_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "semester_id": {
-          "name": "semester_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mulai": {
-          "name": "mulai",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "selesai": {
-          "name": "selesai",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "periode_krs_institusi_id_institusi_id_fk": {
-          "name": "periode_krs_institusi_id_institusi_id_fk",
-          "tableFrom": "periode_krs",
-          "tableTo": "institusi",
-          "columnsFrom": [
-            "institusi_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "periode_semester_fk": {
-          "name": "periode_semester_fk",
-          "tableFrom": "periode_krs",
-          "tableTo": "semester",
-          "columnsFrom": [
-            "institusi_id",
-            "semester_id"
-          ],
-          "columnsTo": [
-            "institusi_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "periode_inst_semester_uq": {
-          "name": "periode_inst_semester_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "institusi_id",
-            "semester_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "periode_rentang_ck": {
-          "name": "periode_rentang_ck",
-          "value": "\"periode_krs\".\"mulai\" < \"periode_krs\".\"selesai\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.semester": {
-      "name": "semester",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "institusi_id": {
-          "name": "institusi_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kode": {
-          "name": "kode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nama": {
-          "name": "nama",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "is_berjalan": {
-          "name": "is_berjalan",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        }
-      },
-      "indexes": {
-        "semester_berjalan_uq": {
-          "name": "semester_berjalan_uq",
-          "columns": [
-            {
-              "expression": "institusi_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"semester\".\"is_berjalan\"",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "semester_institusi_id_institusi_id_fk": {
-          "name": "semester_institusi_id_institusi_id_fk",
-          "tableFrom": "semester",
-          "tableTo": "institusi",
-          "columnsFrom": [
-            "institusi_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "semester_inst_id_uq": {
-          "name": "semester_inst_id_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "institusi_id",
-            "id"
-          ]
-        },
-        "semester_inst_kode_uq": {
-          "name": "semester_inst_kode_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "institusi_id",
-            "kode"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.tagihan": {
-      "name": "tagihan",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "institusi_id": {
-          "name": "institusi_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mahasiswa_id": {
-          "name": "mahasiswa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "semester_id": {
-          "name": "semester_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nomor": {
-          "name": "nomor",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "jumlah": {
-          "name": "jumlah",
+        "amount": {
+          "name": "amount",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
         "status": {
           "name": "status",
-          "type": "status_tagihan",
+          "type": "invoice_status",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
-          "default": "'belum_bayar'"
+          "default": "'unpaid'"
         },
-        "jatuh_tempo": {
-          "name": "jatuh_tempo",
+        "due_at": {
+          "name": "due_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
         },
-        "dibayar_pada": {
-          "name": "dibayar_pada",
+        "paid_at": {
+          "name": "paid_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -792,11 +584,11 @@
         }
       },
       "indexes": {
-        "tagihan_inst_status_idx": {
-          "name": "tagihan_inst_status_idx",
+        "invoices_inst_status_idx": {
+          "name": "invoices_inst_status_idx",
           "columns": [
             {
-              "expression": "institusi_id",
+              "expression": "institution_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -815,12 +607,12 @@
         }
       },
       "foreignKeys": {
-        "tagihan_institusi_id_institusi_id_fk": {
-          "name": "tagihan_institusi_id_institusi_id_fk",
-          "tableFrom": "tagihan",
-          "tableTo": "institusi",
+        "invoices_institution_id_institutions_id_fk": {
+          "name": "invoices_institution_id_institutions_id_fk",
+          "tableFrom": "invoices",
+          "tableTo": "institutions",
           "columnsFrom": [
-            "institusi_id"
+            "institution_id"
           ],
           "columnsTo": [
             "id"
@@ -828,31 +620,31 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "tagihan_mahasiswa_fk": {
-          "name": "tagihan_mahasiswa_fk",
-          "tableFrom": "tagihan",
-          "tableTo": "mahasiswa",
+        "invoices_student_fk": {
+          "name": "invoices_student_fk",
+          "tableFrom": "invoices",
+          "tableTo": "students",
           "columnsFrom": [
-            "institusi_id",
-            "mahasiswa_id"
+            "institution_id",
+            "student_id"
           ],
           "columnsTo": [
-            "institusi_id",
+            "institution_id",
             "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "tagihan_semester_fk": {
-          "name": "tagihan_semester_fk",
-          "tableFrom": "tagihan",
-          "tableTo": "semester",
+        "invoices_semester_fk": {
+          "name": "invoices_semester_fk",
+          "tableFrom": "invoices",
+          "tableTo": "semesters",
           "columnsFrom": [
-            "institusi_id",
+            "institution_id",
             "semester_id"
           ],
           "columnsTo": [
-            "institusi_id",
+            "institution_id",
             "id"
           ],
           "onDelete": "no action",
@@ -861,38 +653,246 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "tagihan_inst_id_uq": {
-          "name": "tagihan_inst_id_uq",
+        "invoices_inst_id_uq": {
+          "name": "invoices_inst_id_uq",
           "nullsNotDistinct": false,
           "columns": [
-            "institusi_id",
+            "institution_id",
             "id"
           ]
         },
-        "tagihan_inst_nomor_uq": {
-          "name": "tagihan_inst_nomor_uq",
+        "invoices_inst_number_uq": {
+          "name": "invoices_inst_number_uq",
           "nullsNotDistinct": false,
           "columns": [
-            "institusi_id",
-            "nomor"
+            "institution_id",
+            "number"
           ]
         },
-        "tagihan_mhs_semester_uq": {
-          "name": "tagihan_mhs_semester_uq",
+        "invoices_student_semester_uq": {
+          "name": "invoices_student_semester_uq",
           "nullsNotDistinct": false,
           "columns": [
-            "mahasiswa_id",
+            "student_id",
             "semester_id"
           ]
         }
       },
       "policies": {},
       "checkConstraints": {
-        "tagihan_jumlah_ck": {
-          "name": "tagihan_jumlah_ck",
-          "value": "\"tagihan\".\"jumlah\" > 0"
+        "invoices_amount_ck": {
+          "name": "invoices_amount_ck",
+          "value": "\"invoices\".\"amount\" > 0"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.semesters": {
+      "name": "semesters",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "institution_id": {
+          "name": "institution_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_current": {
+          "name": "is_current",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {
+        "semesters_current_uq": {
+          "name": "semesters_current_uq",
+          "columns": [
+            {
+              "expression": "institution_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"semesters\".\"is_current\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "semesters_institution_id_institutions_id_fk": {
+          "name": "semesters_institution_id_institutions_id_fk",
+          "tableFrom": "semesters",
+          "tableTo": "institutions",
+          "columnsFrom": [
+            "institution_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "semesters_inst_id_uq": {
+          "name": "semesters_inst_id_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "institution_id",
+            "id"
+          ]
+        },
+        "semesters_inst_code_uq": {
+          "name": "semesters_inst_code_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "institution_id",
+            "code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.students": {
+      "name": "students",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "institution_id": {
+          "name": "institution_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "student_number": {
+          "name": "student_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "study_program": {
+          "name": "study_program",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cohort_year": {
+          "name": "cohort_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "students_institution_id_institutions_id_fk": {
+          "name": "students_institution_id_institutions_id_fk",
+          "tableFrom": "students",
+          "tableTo": "institutions",
+          "columnsFrom": [
+            "institution_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "students_user_fk": {
+          "name": "students_user_fk",
+          "tableFrom": "students",
+          "tableTo": "users",
+          "columnsFrom": [
+            "institution_id",
+            "user_id"
+          ],
+          "columnsTo": [
+            "institution_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "students_inst_id_uq": {
+          "name": "students_inst_id_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "institution_id",
+            "id"
+          ]
+        },
+        "students_inst_student_number_uq": {
+          "name": "students_inst_student_number_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "institution_id",
+            "student_number"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.users": {
@@ -906,8 +906,8 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "institusi_id": {
-          "name": "institusi_id",
+        "institution_id": {
+          "name": "institution_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -918,8 +918,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "nama": {
-          "name": "nama",
+        "name": {
+          "name": "name",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -947,12 +947,12 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "users_institusi_id_institusi_id_fk": {
-          "name": "users_institusi_id_institusi_id_fk",
+        "users_institution_id_institutions_id_fk": {
+          "name": "users_institution_id_institutions_id_fk",
           "tableFrom": "users",
-          "tableTo": "institusi",
+          "tableTo": "institutions",
           "columnsFrom": [
-            "institusi_id"
+            "institution_id"
           ],
           "columnsTo": [
             "id"
@@ -974,7 +974,7 @@
           "name": "users_inst_id_uq",
           "nullsNotDistinct": false,
           "columns": [
-            "institusi_id",
+            "institution_id",
             "id"
           ]
         }
@@ -993,14 +993,14 @@
           "primaryKey": true,
           "notNull": true
         },
-        "institusi_id": {
-          "name": "institusi_id",
+        "institution_id": {
+          "name": "institution_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
-        "institusi_kode": {
-          "name": "institusi_kode",
+        "institution_code": {
+          "name": "institution_code",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -1017,14 +1017,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "tipe": {
-          "name": "tipe",
+        "type": {
+          "name": "type",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "nomor_tagihan": {
-          "name": "nomor_tagihan",
+        "invoice_number": {
+          "name": "invoice_number",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -1041,21 +1041,21 @@
           "primaryKey": false,
           "notNull": true
         },
-        "hasil": {
-          "name": "hasil",
-          "type": "hasil_webhook",
+        "result": {
+          "name": "result",
+          "type": "webhook_result",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
         },
-        "catatan": {
-          "name": "catatan",
+        "note": {
+          "name": "note",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "diterima_pada": {
-          "name": "diterima_pada",
+        "received_at": {
+          "name": "received_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
@@ -1067,13 +1067,13 @@
           "name": "webhook_events_inst_idx",
           "columns": [
             {
-              "expression": "institusi_id",
+              "expression": "institution_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             },
             {
-              "expression": "diterima_pada",
+              "expression": "received_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1086,12 +1086,12 @@
         }
       },
       "foreignKeys": {
-        "webhook_events_institusi_id_institusi_id_fk": {
-          "name": "webhook_events_institusi_id_institusi_id_fk",
+        "webhook_events_institution_id_institutions_id_fk": {
+          "name": "webhook_events_institution_id_institutions_id_fk",
           "tableFrom": "webhook_events",
-          "tableTo": "institusi",
+          "tableTo": "institutions",
           "columnsFrom": [
-            "institusi_id"
+            "institution_id"
           ],
           "columnsTo": [
             "id"
@@ -1116,46 +1116,46 @@
     }
   },
   "enums": {
-    "public.hari": {
-      "name": "hari",
+    "public.invoice_status": {
+      "name": "invoice_status",
       "schema": "public",
       "values": [
-        "senin",
-        "selasa",
-        "rabu",
-        "kamis",
-        "jumat",
-        "sabtu"
-      ]
-    },
-    "public.hasil_webhook": {
-      "name": "hasil_webhook",
-      "schema": "public",
-      "values": [
-        "diproses",
-        "duplikat",
-        "diabaikan",
-        "anomali",
-        "ditolak"
+        "unpaid",
+        "paid",
+        "expired"
       ]
     },
     "public.role": {
       "name": "role",
       "schema": "public",
       "values": [
-        "mahasiswa",
-        "admin_keuangan",
-        "admin_akademik",
+        "student",
+        "finance_admin",
+        "academic_admin",
         "operator"
       ]
     },
-    "public.status_tagihan": {
-      "name": "status_tagihan",
+    "public.webhook_result": {
+      "name": "webhook_result",
       "schema": "public",
       "values": [
-        "belum_bayar",
-        "lunas",
-        "kedaluwarsa"
+        "processed",
+        "duplicate",
+        "ignored",
+        "anomaly",
+        "rejected"
+      ]
+    },
+    "public.weekday": {
+      "name": "weekday",
+      "schema": "public",
+      "values": [
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday"
       ]
     }
   },

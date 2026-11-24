@@ -30,6 +30,10 @@ npm run db:seed            # idempoten; tambah --reset untuk mengosongkan lalu m
 npm run dev
 ```
 
+> **Sudah punya database dari versi sebelumnya?** Skema kini memakai nama tabel/kolom berbahasa Inggris
+> (`students`, `invoices`, `institution_id`, dst.) dan migrasi dibuat ulang dari nol. Reset database lama dengan
+> `docker compose down -v` lalu jalankan ulang langkah di atas.
+
 ### Secret HMAC dari penyelenggara tes
 
 Secret HMAC asli dikirim terpisah lewat email dan **tidak ada di repositori**. Isi di `.env`:
@@ -39,7 +43,7 @@ HMAC_SECRET_UCD=<secret institusi UCD>
 HMAC_SECRET_ITBH=<secret institusi ITBH>
 ```
 
-lalu jalankan `npm run db:seed` (menyinkronkan secret ke tabel `institusi` tanpa menghapus data lain). Dengan
+lalu jalankan `npm run db:seed` (menyinkronkan secret ke tabel `institutions` tanpa menghapus data lain). Dengan
 Docker: ubah `.env` lalu `docker compose up -d --build app`. `npm run setup:env` mengisi nilai acak bila belum ada,
 sehingga aplikasi tetap bisa dicoba dengan mock gateway bawaan.
 
@@ -97,10 +101,10 @@ bergantung pada interface `PaymentGateway` (`src/server/gateway.ts`). Aktif di d
   Centang *event_id tetap* lalu klik dua kali untuk melihat respons `duplikat`.
 - CLI:
   ```bash
-  npm run gateway:send -- --institusi UCD --nomor UKT-2026-0002 --event payment.success
-  npm run gateway:send -- --institusi UCD --nomor UKT-2026-0002 --event payment.success --event-id evt-1   # ulangi => duplikat
-  npm run gateway:send -- --institusi UCD --nomor UKT-2026-0004 --event payment.success --jumlah 1000      # anomali
-  npm run gateway:send -- --institusi UCD --nomor UKT-2026-0003 --bad-signature                            # 401
+  npm run gateway:send -- --institution UCD --invoice UKT-2026-0002 --event payment.success
+  npm run gateway:send -- --institution UCD --invoice UKT-2026-0002 --event payment.success --event-id evt-1   # ulangi => duplikat
+  npm run gateway:send -- --institution UCD --invoice UKT-2026-0004 --event payment.success --amount 1000     # anomali
+  npm run gateway:send -- --institution UCD --invoice UKT-2026-0003 --bad-signature                         # 401
   ```
 - `curl` manual (lihat di bawah).
 
@@ -117,18 +121,18 @@ bergantung pada interface `PaymentGateway` (`src/server/gateway.ts`). Aktif di d
 {
   "event_id": "evt_8f3a...",
   "event": "payment.success",
-  "institusi": "UCD",
-  "nomor_tagihan": "UKT-2026-0002",
-  "jumlah": 5000000,
+  "institution": "UCD",
+  "invoice_number": "UKT-2026-0002",
+  "amount": 5000000,
   "occurred_at": "2026-11-24T09:30:00.000Z"
 }
 ```
 
-`event` ∈ {`payment.success`, `payment.expired`}. `jumlah` dan `occurred_at` opsional; bila `jumlah` ada
+`event` ∈ {`payment.success`, `payment.expired`}. `amount` dan `occurred_at` opsional; bila `amount` ada
 dan berbeda dari tagihan, event dicatat sebagai `anomali` dan status tidak berubah.
 
 ```bash
-BODY='{"event_id":"evt_1","event":"payment.success","institusi":"UCD","nomor_tagihan":"UKT-2026-0002"}'
+BODY='{"event_id":"evt_1","event":"payment.success","institution":"UCD","invoice_number":"UKT-2026-0002"}'
 SIG=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$HMAC_SECRET_UCD" | awk '{print $NF}')
 curl -i -X POST http://localhost:3000/api/webhooks/gateway \
   -H 'Content-Type: application/json' -H "X-Signature: $SIG" -d "$BODY"
@@ -138,10 +142,10 @@ curl -i -X POST http://localhost:3000/api/webhooks/gateway \
 
 | HTTP | Arti |
 |---|---|
-| 200 `{"hasil":"diproses"}` | status tagihan diperbarui |
-| 200 `{"hasil":"duplikat"}` | `event_id` sudah pernah diproses; tidak ada efek |
-| 200 `{"hasil":"diabaikan"}` | tagihan tak dikenal, event tak dikenal, atau transisi tak berlaku (mis. `expired` setelah `lunas`) |
-| 200 `{"hasil":"anomali"}` | jumlah tidak cocok; status tidak diubah |
+| 200 `{"result":"processed"}` | status tagihan diperbarui |
+| 200 `{"result":"duplicate"}` | `event_id` sudah pernah diproses; tidak ada efek |
+| 200 `{"result":"ignored"}` | tagihan tak dikenal, event tak dikenal, atau transisi tak berlaku (mis. `expired` setelah `paid`) |
+| 200 `{"result":"anomaly"}` | jumlah tidak cocok; status tidak diubah |
 | 400 | body bukan JSON / skema tidak sesuai |
 | 401 | signature salah **atau** institusi tidak dikenal (sengaja sama) |
 | 413 | body > 64 KB |
@@ -157,7 +161,7 @@ Masuk sebagai operator → **Import mahasiswa**. Format CSV (maks. 500 baris, 1 
 nim,nama,email,prodi,angkatan,ukt
 ```
 
-Contoh: [`public/samples/import-mahasiswa.csv`](public/samples/import-mahasiswa.csv) (5 baris valid + 6 baris bermasalah:
+Contoh: [`public/samples/import-students.csv`](public/samples/import-students.csv) (5 baris valid + 6 baris bermasalah:
 duplikat dalam file, email salah, nama kosong, angkatan tak masuk akal, UKT bukan angka, NIM sudah ada).
 Validasi **per baris**: baris valid masuk (satu transaksi), baris bermasalah dilaporkan dengan nomor baris dan alasan.
 Setiap mahasiswa yang masuk langsung mendapat akun dan tagihan UKT semester berjalan. Kata sandi sementara acak
@@ -168,12 +172,12 @@ ditampilkan **sekali** untuk diunduh; server hanya menyimpan hash-nya.
 Operator → **API mitra** → buat key (tampil sekali, bisa dicabut). Read-only, institusi ditentukan oleh key.
 
 ```bash
-curl -H "Authorization: Bearer mk_..." "http://localhost:3000/api/v1/mahasiswa?limit=50"
-curl -H "Authorization: Bearer mk_..." "http://localhost:3000/api/v1/mahasiswa/2026001"
+curl -H "Authorization: Bearer mk_..." "http://localhost:3000/api/v1/students?limit=50"
+curl -H "Authorization: Bearer mk_..." "http://localhost:3000/api/v1/students/2026001"
 ```
 
 Header `X-API-Key: mk_...` juga diterima. Paginasi cursor: gunakan `next_cursor` sebagai `?cursor=`.
-Respons hanya memuat `nim, nama, prodi, angkatan, semester, ukt{nomor,status}, krs{totalSks,kelas[]}`.
+Respons hanya memuat `studentNumber, name, studyProgram, cohortYear, semester, tuition{number,status}, enrollment{totalCredits,classes[]}`.
 Tidak ada email, ID internal, jumlah tagihan, atau data akun.
 
 ## Row-Level Security
@@ -181,8 +185,8 @@ Tidak ada email, ID internal, jumlah tagihan, atau data akun.
 Isolasi antar-institusi ditegakkan di tiga lapis: filter dari `Ctx` di kode, FK komposit, dan **RLS Postgres**.
 - Aplikasi memakai `DATABASE_URL` = peran `portal_app` (bukan superuser, tanpa `BYPASSRLS`). Migrasi dan seed memakai
   `DATABASE_ADMIN_URL` (pemilik). `npm run setup:env` mengisi keduanya dan meng-upgrade `.env` lama.
-- Semua akses data tenant lewat `withTenant(institusiId, tx => ...)` (`src/db/tenant.ts`), yang mengatur
-  `app.institusi_id` per transaksi. Tanpa konteks, tidak ada baris yang terlihat (fail-closed).
+- Semua akses data tenant lewat `withTenant(institutionId, tx => ...)` (`src/db/tenant.ts`), yang mengatur
+  `app.institution_id` per transaksi. Tanpa konteks, tidak ada baris yang terlihat (fail-closed).
 - Bila `DATABASE_URL` memakai superuser/`BYPASSRLS`, aplikasi menolak jalan dengan pesan yang jelas.
 - Rincian dan batasannya (mis. RLS tidak menahan SQL injection) ada di [DECISIONS.md](DECISIONS.md) keputusan 3.
 
@@ -193,9 +197,9 @@ npm test          # Vitest melawan Postgres sungguhan (TEST_DATABASE_URL, harus 
 ```
 
 106 test, mencakup:
-- **Syarat lunas sebelum KRS** (`tests/krs-lunas.test.ts`): belum bayar / kedaluwarsa / tanpa tagihan ditolak di server,
+- **Syarat lunas sebelum KRS** (`tests/enrollment-paid.test.ts`): belum bayar / kedaluwarsa / tanpa tagihan ditolak di server,
   alur bayar → buka, webhook palsu tidak membuka KRS, periode tutup.
-- **Kuota** (`tests/kuota.test.ts`): 25 mahasiswa berebut 5 kursi paralel → tepat 5; klik ganda; rollback; CHECK constraint.
+- **Kuota** (`tests/quota.test.ts`): 25 mahasiswa berebut 5 kursi paralel → tepat 5; klik ganda; rollback; CHECK constraint.
 - **Idempotensi webhook** (`tests/webhook.test.ts`): duplikat, 10 pengiriman paralel, event tak berurutan,
   signature (secret institusi lain, raw body, `sha256=`), event palsu tak bisa memblokir `event_id` sah, audit lengkap.
 - **Isolasi antar-institusi** (`tests/tenant.test.ts`, `tests/apikeys.test.ts`): level service, FK komposit database, API mitra.
@@ -230,10 +234,10 @@ menyentuh database development. Build ke folder `.next-e2e` agar tidak bentrok d
 
 | Spec | Yang dibuktikan di browser |
 |---|---|
-| `bayar-krs.spec.ts` (desktop **dan** ponsel) | belum bayar → KRS terkunci beserta alasannya → bayar di mock gateway → webhook → KRS terbuka → ambil kelas → KRS + total SKS → batal; tanpa scroll horizontal |
-| `kuota-penuh.spec.ts` | dua pengguna berebut kursi terakhir: halaman basi yang menekan "Ambil" ditolak server ("Kuota kelas sudah penuh.") |
-| `pembayaran-terlambat.spec.ts` | tagihan kedaluwarsa dibayar ulang; webhook ganda = `duplikat`; event kedaluwarsa setelah lunas = `diabaikan` |
-| `isolasi-peran.spec.ts` | keuangan UCD vs ITBH saling tidak melihat data; API mitra per institusi; akses per role; login gagal |
+| `pay-enrollment.spec.ts` (desktop **dan** ponsel) | belum bayar → KRS terkunci beserta alasannya → bayar di mock gateway → webhook → KRS terbuka → ambil kelas → KRS + total SKS → batal; tanpa scroll horizontal |
+| `quota-full.spec.ts` | dua pengguna berebut kursi terakhir: halaman basi yang menekan "Ambil" ditolak server ("Kuota kelas sudah penuh.") |
+| `late-payment.spec.ts` | tagihan kedaluwarsa dibayar ulang; webhook ganda = `duplicate`; event kedaluwarsa setelah lunas = `ignored` |
+| `role-isolation.spec.ts` | keuangan UCD vs ITBH saling tidak melihat data; API mitra per institusi; akses per role; login gagal |
 | `import-csv.spec.ts` | impor CSV contoh (5 berhasil, 6 gagal), lalu mahasiswa hasil impor login dengan kata sandi sementara dan KRS-nya terkunci |
 
 Spec berjalan berurutan tanpa retry (state database dibagi, mis. kuota), dan tiap spec memakai akun seed yang berbeda agar tidak saling mengganggu.
@@ -245,7 +249,7 @@ Spec berjalan berurutan tanpa retry (state database dibagi, mis. kuota), dan tia
   yang perlu disesuaikan hanya `payloadSchema` di `src/server/webhook.ts`.
 - Input tanggal periode KRS dianggap WIB (UTC+7).
 - "Operator kampus" menangani import dan API key mitra.
-- Tagihan `kedaluwarsa` boleh dibayar ulang; bila pembayaran masuk, status menjadi `lunas`.
+- Tagihan `expired` boleh dibayar ulang; bila pembayaran masuk, status menjadi `paid`.
 - Bentrok jadwal antar kelas tidak diperiksa (tidak diminta soal).
 
 ## Batasan yang diketahui

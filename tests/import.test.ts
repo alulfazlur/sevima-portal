@@ -3,12 +3,12 @@ import bcrypt from "bcryptjs";
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { dbAdmin } from "@/db/admin";
-import { mahasiswa, tagihan, users } from "@/db/schema";
+import { students, invoices, users } from "@/db/schema";
 import { readCsvFile, importStudents } from "@/server/import";
-import { getEnrollmentAccess } from "@/server/krs";
+import { getEnrollmentAccess } from "@/server/enrollment";
 import { seedCampus, seedStudent, seedUser, resetDb } from "./helpers";
 
-const csv = (isi: string) => Buffer.from(`nim,nama,email,prodi,angkatan,ukt\n${isi}\n`);
+const csv = (content: string) => Buffer.from(`nim,nama,email,prodi,angkatan,ukt\n${content}\n`);
 
 async function setup() {
   const k = await seedCampus("UCD");
@@ -18,8 +18,8 @@ async function setup() {
 
 beforeEach(resetDb);
 
-describe("import mahasiswa: validasi per baris", () => {
-  it("baris valid masuk, baris bermasalah dilaporkan dengan nomor baris dan alasan", async () => {
+describe("student import: per-row validation", () => {
+  it("valid rows go in, problem rows are reported with line number and reason", async () => {
     const { operator } = await setup();
     const rows = await readCsvFile(
       "m.csv",
@@ -34,19 +34,19 @@ describe("import mahasiswa: validasi per baris", () => {
       ),
     );
 
-    const hasil = await importStudents(operator, rows);
+    const result = await importStudents(operator, rows);
 
-    expect(hasil.total).toBe(5);
-    expect(hasil.berhasil).toBe(1);
-    expect(hasil.gagal.map((g) => g.baris)).toEqual([3, 4, 5, 6]); // header = baris 1
-    expect(hasil.gagal.find((g) => g.baris === 3)?.pesan.join()).toMatch(/email/i);
-    expect(hasil.gagal.find((g) => g.baris === 4)?.pesan.join()).toMatch(/nama/i);
-    expect(hasil.gagal.find((g) => g.baris === 5)?.pesan.join()).toMatch(/angkatan/i);
-    expect(hasil.gagal.find((g) => g.baris === 6)?.pesan.join()).toMatch(/ukt/i);
-    expect(await dbAdmin.select().from(mahasiswa)).toHaveLength(1);
+    expect(result.total).toBe(5);
+    expect(result.succeeded).toBe(1);
+    expect(result.failed.map((g) => g.line)).toEqual([3, 4, 5, 6]); // header = line 1
+    expect(result.failed.find((g) => g.line === 3)?.message.join()).toMatch(/email/i);
+    expect(result.failed.find((g) => g.line === 4)?.message.join()).toMatch(/nama/i);
+    expect(result.failed.find((g) => g.line === 5)?.message.join()).toMatch(/angkatan/i);
+    expect(result.failed.find((g) => g.line === 6)?.message.join()).toMatch(/ukt/i);
+    expect(await dbAdmin.select().from(students)).toHaveLength(1);
   });
 
-  it("duplikat NIM/email di dalam file: kemunculan pertama masuk, berikutnya ditolak", async () => {
+  it("duplicate student number/email within the file: the first occurrence goes in, later ones are rejected", async () => {
     const { operator } = await setup();
     const rows = await readCsvFile(
       "m.csv",
@@ -58,103 +58,103 @@ describe("import mahasiswa: validasi per baris", () => {
         ].join("\n"),
       ),
     );
-    const hasil = await importStudents(operator, rows);
-    expect(hasil.berhasil).toBe(1);
-    expect(hasil.gagal.map((g) => g.baris)).toEqual([3, 4]);
+    const result = await importStudents(operator, rows);
+    expect(result.succeeded).toBe(1);
+    expect(result.failed.map((g) => g.line)).toEqual([3, 4]);
   });
 
-  it("NIM yang sudah ada di institusi ini ditolak, tanpa menimpa data lama", async () => {
+  it("a student number that already exists in this institution is rejected, without overwriting old data", async () => {
     const { inst, operator } = await setup();
     await seedStudent(inst.id, "S001");
-    const hasil = await importStudents(
+    const result = await importStudents(
       operator,
       await readCsvFile("m.csv", csv("S001,Nama Baru,baru@contoh.test,Informatika,2026,4500000")),
     );
-    expect(hasil.berhasil).toBe(0);
-    expect(hasil.gagal[0].pesan.join()).toMatch(/sudah terdaftar/i);
-    const [m] = await dbAdmin.select().from(mahasiswa).where(eq(mahasiswa.nim, "S001"));
-    expect(m.nama).not.toBe("Nama Baru");
+    expect(result.succeeded).toBe(0);
+    expect(result.failed[0].message.join()).toMatch(/sudah terdaftar/i);
+    const [m] = await dbAdmin.select().from(students).where(eq(students.studentNumber, "S001"));
+    expect(m.name).not.toBe("Nama Baru");
   });
 
-  it("NIM yang sama di institusi LAIN tidak dianggap konflik", async () => {
+  it("the same student number in ANOTHER institution is not a conflict", async () => {
     const { operator } = await setup();
-    const lain = await seedCampus("ITBH");
-    await seedStudent(lain.inst.id, "S001");
-    const hasil = await importStudents(
+    const other = await seedCampus("ITBH");
+    await seedStudent(other.inst.id, "S001");
+    const result = await importStudents(
       operator,
       await readCsvFile("m.csv", csv("S001,Ani,ani@contoh.test,Informatika,2026,4500000")),
     );
-    expect(hasil.berhasil).toBe(1);
+    expect(result.succeeded).toBe(1);
   });
 
-  it("file contoh yang disertakan menghasilkan 5 berhasil dan 6 gagal", async () => {
+  it("the bundled sample file yields 5 successes and 6 failures", async () => {
     const { operator } = await setup();
-    // NIM 2026001 pada baris terakhir contoh sudah ada di seed; di sini kita buat dulu.
-    await seedStudent(operator.institusiId, "2026001");
-    const isi = readFileSync("public/samples/import-mahasiswa.csv");
-    const hasil = await importStudents(operator, await readCsvFile("import-mahasiswa.csv", isi));
-    expect(hasil.berhasil).toBe(5);
-    expect(hasil.gagal).toHaveLength(6);
+    // Student number 2026001 on the last row of the sample already exists in the seed; here we create it first.
+    await seedStudent(operator.institutionId, "2026001");
+    const content = readFileSync("public/samples/import-students.csv");
+    const result = await importStudents(operator, await readCsvFile("import-students.csv", content));
+    expect(result.succeeded).toBe(5);
+    expect(result.failed).toHaveLength(6);
   });
 });
 
-describe("import mahasiswa: hasilnya langsung ikut alur UKT dan KRS", () => {
-  it("membuat akun, mahasiswa, dan tagihan UKT semester berjalan", async () => {
+describe("student import: the result immediately joins the UKT and enrollment flow", () => {
+  it("creates the account, student, and current-semester UKT invoice", async () => {
     const { sem, operator } = await setup();
-    const hasil = await importStudents(
+    const result = await importStudents(
       operator,
       await readCsvFile("m.csv", csv("S001,Ani Lestari,ani@contoh.test,Informatika,2026,4500000")),
     );
 
-    const [t] = await dbAdmin.select().from(tagihan);
-    expect(t).toMatchObject({ jumlah: 4_500_000, status: "belum_bayar", semesterId: sem.id });
-    expect(t.nomor).toContain("S001");
+    const [t] = await dbAdmin.select().from(invoices);
+    expect(t).toMatchObject({ amount: 4_500_000, status: "unpaid", semesterId: sem.id });
+    expect(t.number).toContain("S001");
 
-    // Akun bisa login memakai kata sandi sementara; yang tersimpan hanya hash.
-    const cred = hasil.kredensial[0];
+    // The account can log in with the temporary password; only the hash is stored.
+    const cred = result.credentials[0];
     const [u] = await dbAdmin.select().from(users).where(eq(users.email, "ani@contoh.test"));
-    expect(u.passwordHash).not.toContain(cred.passwordSementara);
-    expect(await bcrypt.compare(cred.passwordSementara, u.passwordHash)).toBe(true);
-    expect(u.role).toBe("mahasiswa");
+    expect(u.passwordHash).not.toContain(cred.temporaryPassword);
+    expect(await bcrypt.compare(cred.temporaryPassword, u.passwordHash)).toBe(true);
+    expect(u.role).toBe("student");
   });
 
-  it("mahasiswa hasil import terkunci sampai UKT lunas (aturan C1 berlaku)", async () => {
+  it("imported students stay locked until UKT is paid (rule C1 applies)", async () => {
     const { operator, inst } = await setup();
     await importStudents(operator, await readCsvFile("m.csv", csv("S001,Ani,ani@contoh.test,Informatika,2026,4500000")));
     const [u] = await dbAdmin.select().from(users).where(eq(users.email, "ani@contoh.test"));
 
-    const akses = await getEnrollmentAccess({ institusiId: inst.id, userId: u.id, role: "mahasiswa" });
-    expect(akses.terbuka).toBe(false);
-    expect(akses.alasan).toBe("belum_bayar");
+    const access = await getEnrollmentAccess({ institutionId: inst.id, userId: u.id, role: "student" });
+    expect(access.open).toBe(false);
+    expect(access.reason).toBe("unpaid");
   });
 
-  it("dibuat di institusi operator, bukan institusi lain", async () => {
+  it("created in the operator's institution, not another one", async () => {
     const { operator, inst } = await setup();
     await seedCampus("ITBH");
     await importStudents(operator, await readCsvFile("m.csv", csv("S001,Ani,ani@contoh.test,Informatika,2026,4500000")));
-    const [m] = await dbAdmin.select().from(mahasiswa);
-    expect(m.institusiId).toBe(inst.id);
+    const [m] = await dbAdmin.select().from(students);
+    expect(m.institutionId).toBe(inst.id);
   });
 
-  it("hanya operator yang boleh mengimpor", async () => {
+  it("only the operator may import", async () => {
     const { inst } = await setup();
-    const keuangan = await seedUser(inst.id, "admin_keuangan");
+    const finance = await seedUser(inst.id, "finance_admin");
     await expect(
-      importStudents(keuangan, await readCsvFile("m.csv", csv("S001,Ani,ani@contoh.test,Informatika,2026,4500000"))),
+      importStudents(finance, await readCsvFile("m.csv", csv("S001,Ani,ani@contoh.test,Informatika,2026,4500000"))),
     ).rejects.toMatchObject({ status: 403 });
   });
 
-  it("tanpa semester berjalan -> ditolak dengan pesan jelas", async () => {
+  it("no current semester -> rejected with a clear message", async () => {
     const { operator, sem } = await setup();
-    await dbAdmin.execute(sql`UPDATE semester SET is_berjalan = false WHERE id = ${sem.id}`);
+    await dbAdmin.execute(sql`UPDATE semesters SET is_current = false WHERE id = ${sem.id}`);
     await expect(
       importStudents(operator, await readCsvFile("m.csv", csv("S001,Ani,ani@contoh.test,Informatika,2026,4500000"))),
-    ).rejects.toMatchObject({ code: "tidak_ada_semester" });
+    ).rejects.toMatchObject({ code: "no_semester" });
   });
 });
 
 describe("readCsvFile", () => {
-  it("menerima header berbeda huruf/alias dan BOM", async () => {
+  it("accepts headers with different case/aliases and a BOM", async () => {
     const rows = await readCsvFile(
       "m.csv",
       Buffer.from("﻿NIM,Nama Lengkap,Email,Program Studi,Angkatan,Jumlah UKT\nS1,Ani,a@b.co,IF,2026,100000\n"),
@@ -162,17 +162,17 @@ describe("readCsvFile", () => {
     expect(rows[0].data).toMatchObject({ nim: "S1", nama_lengkap: "Ani", program_studi: "IF", jumlah_ukt: "100000" });
   });
 
-  it("menolak file Excel (.xlsx): hanya CSV yang didukung", async () => {
+  it("rejects an Excel (.xlsx) file: only CSV is supported", async () => {
     await expect(readCsvFile("m.xlsx", Buffer.from("PK"))).rejects.toMatchObject({
-      code: "format_tidak_didukung",
+      code: "unsupported_format",
       status: 415,
     });
   });
 
-  it("menolak format selain csv, file kosong, dan terlalu banyak baris", async () => {
-    await expect(readCsvFile("m.pdf", Buffer.from("x"))).rejects.toMatchObject({ code: "format_tidak_didukung" });
-    await expect(readCsvFile("m.csv", Buffer.from("nim,nama\n"))).rejects.toMatchObject({ code: "file_kosong" });
-    const banyak = Array.from({ length: 501 }, (_, i) => `S${i},A,a${i}@b.co,IF,2026,100000`).join("\n");
-    await expect(readCsvFile("m.csv", csv(banyak))).rejects.toMatchObject({ code: "terlalu_banyak_baris" });
+  it("rejects formats other than csv, an empty file, and too many rows", async () => {
+    await expect(readCsvFile("m.pdf", Buffer.from("x"))).rejects.toMatchObject({ code: "unsupported_format" });
+    await expect(readCsvFile("m.csv", Buffer.from("nim,nama\n"))).rejects.toMatchObject({ code: "empty_file" });
+    const tooMany = Array.from({ length: 501 }, (_, i) => `S${i},A,a${i}@b.co,IF,2026,100000`).join("\n");
+    await expect(readCsvFile("m.csv", csv(tooMany))).rejects.toMatchObject({ code: "too_many_rows" });
   });
 });

@@ -1,4 +1,4 @@
-/** Helper HTTP untuk API mitra (dipakai oleh route handler /api/v1). */
+/** HTTP helpers for the partner API (used by the /api/v1 route handlers). */
 
 export function extractApiKey(request: Request) {
   const auth = request.headers.get("authorization");
@@ -7,11 +7,11 @@ export function extractApiKey(request: Request) {
     : request.headers.get("x-api-key");
 }
 
-export const tanpaCache = { "Cache-Control": "no-store" };
+export const noCache = { "Cache-Control": "no-store" };
 
 export function unauthorizedResponse() {
   return Response.json(
     { error: "unauthorized", message: "API key tidak ada, tidak valid, atau sudah dicabut." },
-    { status: 401, headers: { ...tanpaCache, "WWW-Authenticate": "Bearer" } },
+    { status: 401, headers: { ...noCache, "WWW-Authenticate": "Bearer" } },
   );
 }

@@ -9,7 +9,7 @@ export function AppShell({
   nav,
   children,
 }: {
-  user: { nama: string; role: Role; institusiNama: string };
+  user: { name: string; role: Role; institutionName: string };
   nav: NavItem[];
   children: React.ReactNode;
 }) {
@@ -21,7 +21,7 @@ export function AppShell({
             <p className="font-display text-lg leading-none tracking-tight">
               Portal<span className="text-primary">.</span>
             </p>
-            <p className="eyebrow mt-1 truncate">{user.institusiNama}</p>
+            <p className="eyebrow mt-1 truncate">{user.institutionName}</p>
           </div>
 
           <div className="ml-4">
@@ -30,7 +30,7 @@ export function AppShell({
 
           <div className="ml-auto flex items-center gap-3">
             <div className="hidden text-right sm:block">
-              <p className="text-sm font-medium leading-none">{user.nama}</p>
+              <p className="text-sm font-medium leading-none">{user.name}</p>
               <p className="eyebrow mt-1">{ROLE_LABEL[user.role]}</p>
             </div>
             <form action={logout}>

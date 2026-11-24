@@ -5,10 +5,10 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
-  Arah desain: "warm editorial" — kertas hangat + tinta, satu aksen
-  ultramarine. Angka (nominal UKT, SKS) memakai serif display agar terasa
-  seperti dokumen resmi; antarmuka memakai sans yang netral. Warna status
-  murni semantik (lunas / belum bayar / kedaluwarsa).
+  Art direction: "warm editorial" — warm paper + ink, a single ultramarine
+  accent. Figures (UKT amount, credits) use a display serif to feel like an
+  official document; the interface uses a neutral sans. Status colours are
+  purely semantic (paid / unpaid / expired).
 */
 
 @theme inline {
@@ -44,10 +44,10 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
 
-  --color-lunas: var(--lunas);
-  --color-lunas-bg: var(--lunas-bg);
-  --color-belum: var(--belum);
-  --color-belum-bg: var(--belum-bg);
+  --color-paid: var(--paid);
+  --color-paid-bg: var(--paid-bg);
+  --color-unpaid: var(--unpaid);
+  --color-unpaid-bg: var(--unpaid-bg);
   --color-expired: var(--expired);
   --color-expired-bg: var(--expired-bg);
 
@@ -63,7 +63,7 @@
 :root {
   --radius: 0.5rem;
 
-  /* Kertas dan tinta (tidak pernah hitam/putih murni) */
+  /* Paper and ink (never pure black/white) */
   --background: oklch(0.972 0.009 85);
   --foreground: oklch(0.22 0.02 70);
   --card: oklch(0.99 0.005 85);
@@ -87,10 +87,10 @@
   --ring: oklch(0.42 0.17 265 / 0.55);
 
   /* Status pembayaran (teks gelap di atas latar terang: kontras >= 4.5) */
-  --lunas: oklch(0.42 0.11 155);
-  --lunas-bg: oklch(0.94 0.045 155);
-  --belum: oklch(0.45 0.1 65);
-  --belum-bg: oklch(0.945 0.06 85);
+  --paid: oklch(0.42 0.11 155);
+  --paid-bg: oklch(0.94 0.045 155);
+  --unpaid: oklch(0.45 0.1 65);
+  --unpaid-bg: oklch(0.945 0.06 85);
   --expired: oklch(0.45 0.16 28);
   --expired-bg: oklch(0.945 0.035 28);
 
@@ -143,9 +143,9 @@
   }
 
   /*
-    Kartu tagihan bergaya tiket: dua bagian (atas/bawah) yang masing-masing
-    memotong sudut pertemuan dengan mask, sehingga perforasi selalu tepat di
-    sambungan berapa pun tinggi isinya. Bayangan dipasang di pembungkus.
+    Ticket-style invoice card: two parts (top/bottom), each cutting the corner where they
+    meet with a mask, so the perforation always lands exactly on the seam however
+    tall the content. The shadow is applied on the wrapper.
   */
   .ticket {
     filter: drop-shadow(0 1px 0 oklch(0.22 0.02 70 / 0.14))
@@ -170,7 +170,7 @@
       radial-gradient(circle var(--n) at 100% 0, #0000 98%, #000) right / 51% 100% no-repeat;
   }
 
-  /* Muncul bertahap: hanya transform + opacity */
+  /* Staggered entrance: transform + opacity only */
   .rise {
     animation: rise 0.6s var(--ease-out) both;
     animation-delay: calc(var(--i, 0) * 70ms);

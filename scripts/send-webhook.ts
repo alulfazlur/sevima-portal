@@ -1,15 +1,15 @@
 /**
- * CLI mock gateway: mengirim webhook bertanda tangan HMAC ke aplikasi.
+ * Mock gateway CLI: sends an HMAC-signed webhook to the application.
  *
- *   npm run gateway:send -- --institusi UCD --nomor UKT-2026-0002 --event payment.success
+ *   npm run gateway:send -- --institution UCD --invoice UKT-2026-0002 --event payment.success
  *
- * Opsi:
- *   --institusi   kode institusi (wajib); secret dari env HMAC_SECRET_<KODE>
- *   --nomor       nomor tagihan (wajib)
+ * Options:
+ *   --institution  institution code (required); secret from env HMAC_SECRET_<CODE>
+ *   --invoice      invoice number (required)
  *   --event       payment.success | payment.expired (default payment.success)
- *   --jumlah      jumlah pembayaran (opsional; bila beda dari tagihan -> anomali)
- *   --event-id    event_id tetap; kirim dua kali untuk menguji idempotensi
- *   --bad-signature  kirim dengan signature salah (harus ditolak 401)
+ *   --amount       payment amount (optional; if different from the invoice -> anomaly)
+ *   --event-id    fixed event_id; send twice to test idempotency
+ *   --bad-signature  send with a wrong signature (must be rejected with 401)
  */
 import { sendMockWebhook, type MockEvent } from "../src/server/gateway";
 import { signPayload } from "../src/server/webhook";
@@ -20,12 +20,12 @@ const get = (name: string) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 
-const institusiKode = get("institusi");
-const nomorTagihan = get("nomor");
+const institutionCode = get("institution");
+const invoiceNumber = get("invoice");
 const event = (get("event") ?? "payment.success") as MockEvent;
 
-if (!institusiKode || !nomorTagihan || !["payment.success", "payment.expired"].includes(event)) {
-  console.error("Pemakaian: npm run gateway:send -- --institusi UCD --nomor UKT-2026-0002 [--event payment.success|payment.expired] [--jumlah N] [--event-id ID] [--bad-signature]");
+if (!institutionCode || !invoiceNumber || !["payment.success", "payment.expired"].includes(event)) {
+  console.error("Pemakaian: npm run gateway:send -- --institution UCD --invoice UKT-2026-0002 [--event payment.success|payment.expired] [--amount N] [--event-id ID] [--bad-signature]");
   process.exit(1);
 }
 
@@ -34,8 +34,8 @@ async function main() {
     const body = JSON.stringify({
       event_id: `evt_palsu_${Date.now()}`,
       event,
-      institusi: institusiKode,
-      nomor_tagihan: nomorTagihan,
+      institution: institutionCode,
+      invoice_number: invoiceNumber,
     });
     const res = await fetch(`${process.env.APP_URL ?? "http://localhost:3000"}/api/webhooks/gateway`, {
       method: "POST",
@@ -46,12 +46,12 @@ async function main() {
     return;
   }
 
-  const jumlah = get("jumlah");
+  const amount = get("amount");
   const r = await sendMockWebhook({
-    institusiKode: institusiKode!,
-    nomorTagihan: nomorTagihan!,
+    institutionCode: institutionCode!,
+    invoiceNumber: invoiceNumber!,
     event,
-    jumlah: jumlah ? Number(jumlah) : undefined,
+    amount: amount ? Number(amount) : undefined,
     eventId: get("event-id"),
   });
   console.log(`HTTP ${r.status}  ${r.body}`);

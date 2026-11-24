@@ -11,8 +11,8 @@ if (!appPassword) {
   throw new Error("APP_DB_PASSWORD belum diatur. Jalankan `npm run setup:env`.");
 }
 
-// Aplikasi berjalan sebagai peran portal_app (tunduk RLS); fixture dan inspeksi test memakai
-// URL pemilik. Keduanya menunjuk database *test*, tidak pernah database development.
+// The application runs as the portal_app role (subject to RLS); test fixtures and inspection use
+// the owner URL. Both point at the *test* database, never the development database.
 const appUrl = new URL(testDb);
 appUrl.username = "portal_app";
 appUrl.password = appPassword;
@@ -23,7 +23,7 @@ export default defineConfig({
     environment: "node",
     include: ["tests/**/*.test.ts"],
     globalSetup: ["./tests/global-setup.ts"],
-    // Semua test memakai satu database Postgres sungguhan, jadi berjalan berurutan.
+    // All tests share one real Postgres database, so they run sequentially.
     fileParallelism: false,
     env: {
       DATABASE_URL: appUrl.toString(),
