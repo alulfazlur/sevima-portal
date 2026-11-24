@@ -3,7 +3,7 @@ import { E2E_URL } from "./env";
 
 export const PASSWORD = "demo12345";
 
-/** Masuk lewat formulir login sungguhan. */
+/** Sign in through the real login form. */
 export async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(email);
@@ -12,7 +12,7 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
   await expect(page).not.toHaveURL(/\/login/);
 }
 
-/** Pindah halaman lewat navigasi (bilah bawah di ponsel, tab di desktop). */
+/** Switch page through the navigation (bottom bar on phones, tabs on desktop). */
 export async function goToPage(page: Page, name: "Tagihan" | "Kelas" | "KRS saya") {
   await page
     .getByRole("navigation", { name: "Navigasi utama" })
@@ -20,10 +20,10 @@ export async function goToPage(page: Page, name: "Tagihan" | "Kelas" | "KRS saya
     .click();
 }
 
-/** Kartu kelas/baris KRS berdasarkan kode kelas. */
+/** Class card / enrollment row by class code. */
 export const card = (page: Page, code: string) => page.locator("li", { hasText: code });
 
-/** Klik "Bayar sekarang" lalu selesaikan di mock gateway (menembak webhook bertanda tangan). */
+/** Click "Bayar sekarang" then finish in the mock gateway (fires a signed webhook). */
 export async function payViaGateway(page: Page) {
   await page.getByRole("button", { name: /Bayar sekarang|Buat pembayaran baru/ }).click();
   await expect(page).toHaveURL(/\/mock-gateway\/pay\//);
@@ -31,13 +31,13 @@ export async function payViaGateway(page: Page) {
   await expect(page.getByText("HTTP 200")).toBeVisible();
 }
 
-/** Pengguna kedua dengan sesi terpisah (browser.newContext tidak mewarisi baseURL proyek). */
+/** A second user with a separate session (browser.newContext does not inherit the project's baseURL). */
 export async function newUser(browser: Browser) {
   const context = await browser.newContext({ baseURL: E2E_URL, locale: "id-ID" });
   return { context, page: await context.newPage() };
 }
 
-/** Halaman tidak boleh melebar melewati layar (penting di ponsel). */
+/** The page must not be wider than the screen (important on phones). */
 export async function assertNoHorizontalScroll(page: Page) {
   const overflows = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,

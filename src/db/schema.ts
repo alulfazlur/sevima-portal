@@ -17,10 +17,10 @@ import {
 } from "drizzle-orm/pg-core";
 
 /**
- * Multi-tenant: SETIAP tabel data punya institusi_id.
- * Relasi antar tabel memakai FK komposit (institusi_id, id) supaya baris
- * milik institusi A secara fisik tidak bisa menunjuk baris milik institusi B,
- * walaupun ada bug di kode aplikasi.
+ * Multi-tenant: EVERY data table has institution_id.
+ * Relations between tables use composite FKs (institution_id, id) so that a row
+ * belonging to institution A physically cannot point at a row of institution B,
+ * even if there is a bug in the application code.
  */
 
 export const roleEnum = pgEnum("role", [
@@ -57,7 +57,7 @@ export const institutions = pgTable("institutions", {
   id: uuid("id").primaryKey().defaultRandom(),
   code: text("code").notNull().unique(),
   name: text("name").notNull(),
-  /** Secret HMAC milik institusi ini. Tidak pernah dikirim ke klien. */
+  /** This institution's HMAC secret. Never sent to the client. */
   hmacSecret: text("hmac_secret").notNull(),
   createdAt: createdAt(),
 });
@@ -118,7 +118,7 @@ export const semesters = pgTable(
   (t) => [
     unique("semesters_inst_id_uq").on(t.institutionId, t.id),
     unique("semesters_inst_code_uq").on(t.institutionId, t.code),
-    // Maksimal satu semester berjalan per institusi.
+    // At most one current semester per institution.
     uniqueIndex("semesters_current_uq")
       .on(t.institutionId)
       .where(sql`${t.isCurrent}`),
@@ -134,7 +134,7 @@ export const invoices = pgTable(
       .references(() => institutions.id),
     studentId: uuid("student_id").notNull(),
     semesterId: uuid("semester_id").notNull(),
-    /** Unik per institusi, boleh sama di institusi lain. */
+    /** Unique per institution; the same value may exist in another institution. */
     number: text("number").notNull(),
     amount: integer("amount").notNull(),
     status: invoiceStatusEnum("status").notNull().default("unpaid"),
@@ -165,7 +165,7 @@ export const invoices = pgTable(
   ],
 );
 
-/** Audit: SEMUA notifikasi yang diterima endpoint webhook dicatat di sini. */
+/** Audit: ALL notifications received by the webhook endpoint are recorded here. */
 export const webhookEvents = pgTable(
   "webhook_events",
   {
@@ -174,16 +174,16 @@ export const webhookEvents = pgTable(
     institutionCode: text("institution_code"),
     eventId: text("event_id"),
     /**
-     * Kunci idempotensi `${institusiId}:${eventId}`. Hanya diisi pada
-     * pengiriman PERTAMA yang bertanda tangan valid. Pengiriman berikutnya
-     * (duplikat) dicatat dengan event_key NULL dan hasil = 'duplicate'.
-     * Event dengan signature tidak valid tidak pernah mengisi kolom ini,
-     * sehingga penyerang tidak bisa "memblokir" event_id yang sah.
+     * Idempotency key `${institutionId}:${eventId}`. Only set on the FIRST
+     * delivery with a valid signature. Later deliveries (duplicates) are
+     * recorded with event_key NULL and result = 'duplicate'.
+     * Events with an invalid signature never fill this column, so an attacker
+     * cannot "block" a legitimate event_id.
      */
     eventKey: text("event_key").unique(),
     type: text("type"),
     invoiceNumber: text("invoice_number"),
-    /** Raw body persis seperti yang diterima. */
+    /** Raw body exactly as received. */
     payload: text("payload").notNull(),
     signatureValid: boolean("signature_valid").notNull(),
     result: webhookResultEnum("result").notNull(),
@@ -207,7 +207,7 @@ export const classes = pgTable(
     courseName: text("course_name").notNull(),
     credits: integer("credits").notNull(),
     quota: integer("quota").notNull(),
-    /** Jumlah peserta. Diubah hanya lewat UPDATE atomik di service KRS. */
+    /** Participant count. Changed only through an atomic UPDATE in the enrollment service. */
     enrolledCount: integer("enrolled_count").notNull().default(0),
     weekday: weekdayEnum("weekday").notNull(),
     startTime: time("start_time").notNull(),
@@ -216,7 +216,7 @@ export const classes = pgTable(
   (t) => [
     unique("classes_inst_id_uq").on(t.institutionId, t.id),
     unique("classes_inst_semester_code_uq").on(t.institutionId, t.semesterId, t.code),
-    // Jaring pengaman terakhir: peserta tidak boleh melebihi kuota.
+    // Last safety net: participants must never exceed the quota.
     check("classes_quota_ck", sql`${t.enrolledCount} >= 0 AND ${t.enrolledCount} <= ${t.quota}`),
     check("classes_credits_ck", sql`${t.credits} BETWEEN 1 AND 6`),
     check("classes_time_ck", sql`${t.startTime} < ${t.endTime}`),
@@ -285,9 +285,9 @@ export const apiKeys = pgTable(
       .notNull()
       .references(() => institutions.id),
     partnerName: text("partner_name").notNull(),
-    /** 11 karakter pertama key (`mk_` + 8 karakter), untuk dikenali di UI. Bukan rahasia. */
+    /** First 11 characters of the key (`mk_` + 8 chars), to recognise it in the UI. Not secret. */
     prefix: text("prefix").notNull(),
-    /** SHA-256 dari key lengkap. Key asli tidak pernah disimpan. */
+    /** SHA-256 of the full key. The original key is never stored. */
     keyHash: text("key_hash").notNull().unique(),
     createdAt: createdAt(),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),

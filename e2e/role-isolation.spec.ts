@@ -2,26 +2,26 @@ import { expect, test } from "@playwright/test";
 import { signIn } from "./helpers";
 
 test.describe("isolasi antar-institusi", () => {
-  test("admin keuangan UCD hanya melihat mahasiswa UCD", async ({ page }) => {
+  test("the UCD finance admin only sees UCD students", async ({ page }) => {
     await signIn(page, "keuangan@ucd.test");
     await expect(page).toHaveURL(/\/finance/);
     await expect(page.getByText("Aulia Rahma")).toBeVisible();
     await expect(page.getByText("Eka Nugraha")).toHaveCount(0);
 
-    // Mencari nama mahasiswa institusi lain tidak menemukan apa pun.
+    // Searching for another institution's student name finds nothing.
     await page.getByLabel("Cari tagihan").fill("Eka");
     await page.getByLabel("Cari tagihan").press("Enter");
     await expect(page).toHaveURL(/q=Eka/);
     await expect(page.getByText("Tidak ada tagihan yang cocok dengan filter ini.")).toBeVisible();
   });
 
-  test("admin keuangan ITBH hanya melihat mahasiswa ITBH (kebalikannya)", async ({ page }) => {
+  test("the ITBH finance admin only sees ITBH students (the reverse)", async ({ page }) => {
     await signIn(page, "keuangan@itbh.test");
     await expect(page.getByText("Eka Nugraha")).toBeVisible();
     await expect(page.getByText("Aulia Rahma")).toHaveCount(0);
   });
 
-  test("API mitra: key milik satu institusi hanya membaca data institusi itu", async ({ page }) => {
+  test("partner API: one institution's key only reads that institution's data", async ({ page }) => {
     await signIn(page, "operator@ucd.test");
     await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "API mitra" }).click();
     await page.getByLabel("Nama mitra").fill("Bank Uji");
@@ -36,15 +36,15 @@ test.describe("isolasi antar-institusi", () => {
     const name = body.data.map((d: { name: string }) => d.name);
     expect(name).toContain("Aulia Rahma");
     expect(name).not.toContain("Eka Nugraha");
-    expect(JSON.stringify(body)).not.toMatch(/email|@ucd\.test/i); // data pribadi tidak ikut keluar
+    expect(JSON.stringify(body)).not.toMatch(/email|@ucd\.test/i); // personal data does not leak out
 
-    // Sesi login (cookie) bukan kredensial API: tanpa key tetap 401.
+    // A login session (cookie) is not an API credential: without a key it is still 401.
     expect((await page.request.get("/api/v1/students")).status()).toBe(401);
   });
 });
 
 test.describe("akses per role", () => {
-  test("tanpa login diarahkan ke login; role yang salah diarahkan ke beranda rolenya", async ({ page }) => {
+  test("without login you are sent to login; the wrong role is sent to its own home", async ({ page }) => {
     await page.goto("/student");
     await expect(page).toHaveURL(/\/login/);
 
@@ -55,7 +55,7 @@ test.describe("akses per role", () => {
     }
   });
 
-  test("kata sandi salah ditolak dengan pesan umum", async ({ page }) => {
+  test("a wrong password is rejected with a generic message", async ({ page }) => {
     await page.goto("/login");
     await page.getByLabel("Email", { exact: true }).fill("mhs1@ucd.test");
     await page.getByLabel("Kata sandi", { exact: true }).fill("salah-total");

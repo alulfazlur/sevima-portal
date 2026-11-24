@@ -4,8 +4,8 @@ import { E2E_ADMIN_URL, E2E_APP_URL, E2E_PORT, E2E_URL } from "./e2e/env";
 export default defineConfig({
   testDir: "./e2e",
   globalSetup: "./e2e/global-setup.ts",
-  // Semua spec memakai satu database dan state bersama (mis. kuota), jadi berurutan dan tanpa retry:
-  // mengulang test yang sudah mengubah data akan menghasilkan hasil yang menyesatkan.
+  // All specs share one database and state (e.g. quota), so they run sequentially with no retries:
+  // repeating a test that already changed data would give misleading results.
   fullyParallel: false,
   workers: 1,
   retries: 0,
@@ -21,11 +21,11 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    // Viewport ponsel sungguhan (emulasi Pixel 7): soal mewajibkan halaman mahasiswa nyaman di ponsel.
+    // Real phone viewport (Pixel 7 emulation): the brief requires the student pages to be comfortable on a phone.
     { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /pay-enrollment\.spec\.ts/ },
   ],
   webServer: {
-    // Build produksi ke folder sendiri, lalu start di port khusus.
+    // Production build into its own folder, then start on a dedicated port.
     command: `npm run build && npx next start -p ${E2E_PORT}`,
     url: `${E2E_URL}/login`,
     timeout: 300_000,

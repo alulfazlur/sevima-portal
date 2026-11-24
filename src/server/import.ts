@@ -49,7 +49,7 @@ const normalizeHeader = (h: string) => h.replace(/^﻿/, "").trim().toLowerCase(
 
 export type RawRow = { line: number; data: Record<string, string> };
 
-/** Membaca CSV menjadi baris mentah. `baris` = nomor baris di file (header = 1). */
+/** Reads CSV into raw rows. `line` = line number in the file (header = 1). */
 export async function readCsvFile(name: string, content: Buffer): Promise<RawRow[]> {
   if (!name.toLowerCase().endsWith(".csv")) {
     throw new AppError("unsupported_format", "Format file harus .csv.", 415);
@@ -74,16 +74,16 @@ export type ImportResult = {
   total: number;
   succeeded: number;
   failed: ImportError[];
-  /** Kata sandi sementara: hanya dikembalikan sekali, tidak disimpan dalam bentuk asli. */
+  /** Temporary password: returned only once, not stored in plain form. */
   credentials: { studentNumber: string; name: string; email: string; temporaryPassword: string }[];
 };
 
 const generateTempPassword = () => randomBytes(9).toString("base64url"); // 72 bit acak
 
 /**
- * Impor mahasiswa. Validasi PER BARIS: baris valid tetap masuk (dalam satu
- * transaksi), baris bermasalah dilaporkan beserta alasannya. Setiap
- * mahasiswa langsung mendapat akun dan tagihan UKT semester berjalan.
+ * Student import. Validation PER ROW: valid rows still go in (in one
+ * transaction), problem rows are reported with the reason. Each
+ * student immediately gets an account and a current-semester UKT invoice.
  */
 export async function importStudents(ctx: Ctx, rows: RawRow[]): Promise<ImportResult> {
   requireRole(ctx, "operator");
@@ -98,7 +98,7 @@ export async function importStudents(ctx: Ctx, rows: RawRow[]): Promise<ImportRe
     throw new AppError("no_semester", "Belum ada semester berjalan; tagihan UKT tidak bisa dibuat.", 422);
   }
 
-  // 1. Validasi bentuk per baris
+  // 1. Per-row shape validation
   const failed: ImportError[] = [];
   const valid: { line: number; v: z.output<typeof rowSchema> }[] = [];
 
@@ -115,7 +115,7 @@ export async function importStudents(ctx: Ctx, rows: RawRow[]): Promise<ImportRe
     } else valid.push({ line, v: parsed.data });
   }
 
-  // 2. Duplikat di dalam file
+  // 2. Duplicates within the file
   const seenNims = new Map<string, number>();
   const seenEmails = new Map<string, number>();
   const unique: typeof valid = [];
@@ -133,7 +133,7 @@ export async function importStudents(ctx: Ctx, rows: RawRow[]): Promise<ImportRe
     }
   }
 
-  // 3. Konflik dengan data yang sudah ada (NIM per institusi, email global)
+  // 3. Conflicts with existing data (student number per institution, email global)
   const studentNumbers = unique.map((r) => r.v.studentNumber);
   const emails = unique.map((r) => r.v.email);
   const [existingNims, takenEmails] = unique.length
@@ -144,8 +144,8 @@ export async function importStudents(ctx: Ctx, rows: RawRow[]): Promise<ImportRe
             .from(students)
             .where(and(eq(students.institutionId, ctx.institutionId), inArray(students.studentNumber, studentNumbers))),
         ),
-        // users.email unik GLOBAL: pengecekan lintas institusi lewat fungsi definer yang
-        // hanya mengembalikan email yang sudah terpakai (bukan data milik institusi lain).
+        // users.email is GLOBALLY unique: the cross-institution check goes through a definer function that
+        // only returns emails already in use (not data owned by other institutions).
         findTakenEmails(emails),
       ])
     : [[], new Set<string>()];
@@ -160,11 +160,11 @@ export async function importStudents(ctx: Ctx, rows: RawRow[]): Promise<ImportRe
     else accepted.push(r);
   }
 
-  // 4. Simpan baris yang lolos, atomik
+  // 4. Save the rows that pass, atomically
   const credentials: ImportResult["credentials"] = [];
   if (accepted.length > 0) {
-    // Kata sandi sementara acak berentropi tinggi, jadi cost bcrypt 8 sudah memadai
-    // dan menjaga waktu import tetap singkat.
+    // The temporary password is random with high entropy, so bcrypt cost 8 is enough
+    // and keeps import time short.
     const accounts = await Promise.all(
       accepted.map(async ({ v }) => {
         const pw = generateTempPassword();
@@ -217,7 +217,7 @@ export async function importStudents(ctx: Ctx, rows: RawRow[]): Promise<ImportRe
         );
       });
     } catch (e) {
-      // Balapan dengan import lain yang memasukkan NIM/email yang sama.
+      // Race with another import inserting the same student number/email.
       if ((e as { code?: string }).code === "23505" || (e as { cause?: { code?: string } }).cause?.code === "23505") {
         throw new AppError("conflict", "Data berubah saat diproses (duplikat). Ulangi import.", 409);
       }

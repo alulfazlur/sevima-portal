@@ -1,15 +1,15 @@
 /**
- * CLI mock gateway: mengirim webhook bertanda tangan HMAC ke aplikasi.
+ * Mock gateway CLI: sends an HMAC-signed webhook to the application.
  *
  *   npm run gateway:send -- --institution UCD --invoice UKT-2026-0002 --event payment.success
  *
- * Opsi:
- *   --institution  institution code (required); secret dari env HMAC_SECRET_<KODE>
+ * Options:
+ *   --institution  institution code (required); secret from env HMAC_SECRET_<CODE>
  *   --invoice      invoice number (required)
  *   --event       payment.success | payment.expired (default payment.success)
- *   --amount       payment amount (opsional; bila beda dari tagihan -> anomali)
- *   --event-id    event_id tetap; kirim dua kali untuk menguji idempotensi
- *   --bad-signature  kirim dengan signature salah (harus ditolak 401)
+ *   --amount       payment amount (optional; if different from the invoice -> anomaly)
+ *   --event-id    fixed event_id; send twice to test idempotency
+ *   --bad-signature  send with a wrong signature (must be rejected with 401)
  */
 import { sendMockWebhook, type MockEvent } from "../src/server/gateway";
 import { signPayload } from "../src/server/webhook";

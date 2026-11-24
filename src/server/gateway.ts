@@ -2,8 +2,8 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { signPayload } from "./webhook";
 
 /**
- * Batas ke payment gateway. Aplikasi hanya bergantung pada interface ini,
- * jadi mengganti mock dengan gateway sungguhan hanya mengubah satu file.
+ * Boundary to the payment gateway. The application depends only on this interface,
+ * so replacing the mock with a real gateway changes only one file.
  */
 export interface PaymentGateway {
   createCharge(input: {
@@ -16,11 +16,11 @@ export interface PaymentGateway {
 type MockCharge = { institution: string; number: string; amount: number };
 
 /**
- * Referensi ditandatangani (HMAC) dengan kunci yang diturunkan dari
- * SESSION_PASSWORD. Tanpa ini, siapa pun bisa menyusun referensi untuk tagihan
- * mana pun lalu memakai halaman mock sebagai "mesin tanda tangan" webhook.
- * Dengan tanda tangan, hanya referensi yang dibuat server (lewat startPayment
- * oleh mahasiswa yang login, untuk tagihannya sendiri) yang bisa dipakai.
+ * The reference is signed (HMAC) with a key derived from
+ * SESSION_PASSWORD. Without this, anyone could craft a reference for any
+ * invoice and then use the mock page as a webhook "signing machine".
+ * With the signature, only references created by the server (through startPayment
+ * by the logged-in student, for their own invoice) can be used.
  */
 function signReference(payload: string) {
   const baseSecret = process.env.SESSION_PASSWORD;
@@ -55,7 +55,7 @@ export function decodeMockReference(ref: string): MockCharge | null {
   return null;
 }
 
-/** Mock gateway: state tidak disimpan, referensi memuat data charge. */
+/** Mock gateway: no state is stored, the reference carries the charge data. */
 export const mockGateway: PaymentGateway = {
   async createCharge({ institutionCode, invoiceNumber, amount }) {
     const reference = encodeMockReference({
@@ -70,8 +70,8 @@ export const mockGateway: PaymentGateway = {
 export type MockEvent = "payment.success" | "payment.expired";
 
 /**
- * Sisi "gateway" dari mock: membuat payload, menandatangani dengan secret
- * institusi (dari env HMAC_SECRET_<KODE>), lalu memanggil webhook aplikasi.
+ * The "gateway" side of the mock: builds the payload, signs it with the institution's
+ * secret (from env HMAC_SECRET_<CODE>), then calls the application's webhook.
  */
 export async function sendMockWebhook(input: {
   institutionCode: string;

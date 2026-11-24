@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { goToPage, signIn } from "./helpers";
 
-test("tagihan kedaluwarsa: bayar ulang, webhook ganda diabaikan, event kedaluwarsa tidak membatalkan lunas", async ({ page }) => {
+test("expired invoice: pay again, duplicate webhook ignored, an expired event does not undo paid", async ({ page }) => {
   await signIn(page, "mhs3@ucd.test");
   await expect(page.getByText("Kedaluwarsa", { exact: true })).toBeVisible();
 
@@ -13,7 +13,7 @@ test("tagihan kedaluwarsa: bayar ulang, webhook ganda diabaikan, event kedaluwar
   await page.getByRole("button", { name: "Buat pembayaran baru" }).click();
   await expect(page).toHaveURL(/\/mock-gateway\/pay\//);
 
-  // event_id tetap: pengiriman kedua adalah duplikat dan tidak boleh diproses lagi.
+  // Fixed event_id: the second delivery is a duplicate and must not be processed again.
   await page.getByLabel(/event_id tetap/).check();
   const payButton = page.getByRole("button", { name: "Bayar (payment.success)" });
   await payButton.click();
@@ -21,7 +21,7 @@ test("tagihan kedaluwarsa: bayar ulang, webhook ganda diabaikan, event kedaluwar
   await payButton.click();
   await expect(page.getByText(/"result":"duplicate"/)).toBeVisible();
 
-  // Event kedaluwarsa yang datang SETELAH lunas tidak boleh menurunkan status.
+  // An expired event that arrives AFTER payment must not downgrade the status.
   await page.getByRole("button", { name: "Kedaluwarsakan (payment.expired)" }).click();
   await expect(page.getByText(/"result":"ignored"/)).toBeVisible();
 

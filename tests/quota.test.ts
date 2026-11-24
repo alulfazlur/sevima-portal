@@ -27,8 +27,8 @@ async function readClassState(classId: string) {
 
 beforeEach(resetDb);
 
-describe("kuota kelas tidak boleh terlampaui", () => {
-  it("25 mahasiswa berebut 5 kursi secara paralel: tepat 5 berhasil", async () => {
+describe("class quota must never be exceeded", () => {
+  it("25 students compete for 5 seats in parallel: exactly 5 succeed", async () => {
     const { inst, sem } = await seedCampus("UCD");
     const k = await seedClass(inst.id, sem.id, { quota: 5 });
     const ctxs = await Promise.all(Array.from({ length: 25 }, () => paidStudent(inst.id, sem.id)));
@@ -41,7 +41,7 @@ describe("kuota kelas tidak boleh terlampaui", () => {
     expect(await readClassState(k.id)).toEqual({ enrolledCount: 5, quota: 5, actualParticipants: 5 });
   });
 
-  it("kuota 1, dua mahasiswa bersamaan: hanya satu yang dapat", async () => {
+  it("quota 1, two students at once: only one gets it", async () => {
     const { inst, sem } = await seedCampus("UCD");
     const k = await seedClass(inst.id, sem.id, { quota: 1 });
     const [a, b] = await Promise.all([paidStudent(inst.id, sem.id), paidStudent(inst.id, sem.id)]);
@@ -52,7 +52,7 @@ describe("kuota kelas tidak boleh terlampaui", () => {
     expect(await readClassState(k.id)).toEqual({ enrolledCount: 1, quota: 1, actualParticipants: 1 });
   });
 
-  it("klik ganda mahasiswa yang sama: hanya satu baris KRS dan kuota naik 1", async () => {
+  it("double click by the same student: only one enrollment row and quota rises by 1", async () => {
     const { inst, sem } = await seedCampus("UCD");
     const k = await seedClass(inst.id, sem.id, { quota: 5 });
     const ctx = await paidStudent(inst.id, sem.id);
@@ -67,7 +67,7 @@ describe("kuota kelas tidak boleh terlampaui", () => {
     expect(await readClassState(k.id)).toEqual({ enrolledCount: 1, quota: 5, actualParticipants: 1 });
   });
 
-  it("kelas penuh ditolak, dan slot kembali tersedia setelah ada yang membatalkan", async () => {
+  it("a full class is rejected, and the slot is available again after someone drops", async () => {
     const { inst, sem } = await seedCampus("UCD");
     const k = await seedClass(inst.id, sem.id, { quota: 1 });
     const a = await paidStudent(inst.id, sem.id);
@@ -81,7 +81,7 @@ describe("kuota kelas tidak boleh terlampaui", () => {
     expect(await readClassState(k.id)).toEqual({ enrolledCount: 1, quota: 1, actualParticipants: 1 });
   });
 
-  it("kegagalan karena penuh tidak meninggalkan baris KRS (transaksi di-rollback)", async () => {
+  it("a failure because the class is full leaves no enrollment row (transaction rolled back)", async () => {
     const { inst, sem } = await seedCampus("UCD");
     const k = await seedClass(inst.id, sem.id, { quota: 1 });
     const a = await paidStudent(inst.id, sem.id);
@@ -91,7 +91,7 @@ describe("kuota kelas tidak boleh terlampaui", () => {
     expect((await readClassState(k.id)).actualParticipants).toBe(1);
   });
 
-  it("database sendiri menolak terisi > kuota (CHECK constraint)", async () => {
+  it("the database itself rejects enrolled > quota (CHECK constraint)", async () => {
     const { inst, sem } = await seedCampus("UCD");
     const k = await seedClass(inst.id, sem.id, { quota: 2 });
     await expect(
@@ -99,7 +99,7 @@ describe("kuota kelas tidak boleh terlampaui", () => {
     ).rejects.toThrow();
   });
 
-  it("admin tidak bisa menurunkan kuota di bawah jumlah peserta", async () => {
+  it("the admin cannot lower the quota below the participant count", async () => {
     const { inst, sem } = await seedCampus("UCD");
     const k = await seedClass(inst.id, sem.id, { quota: 5, code: "MK-1" });
     for (let i = 0; i < 3; i++) await enrollInClass(await paidStudent(inst.id, sem.id), k.id);
@@ -112,6 +112,6 @@ describe("kuota kelas tidak boleh terlampaui", () => {
     await expect(updateClass(admin, k.id, input)).rejects.toMatchObject({
       code: "quota_below_participants",
     });
-    await updateClass(admin, k.id, { ...input, quota: 3 }); // sama dengan peserta -> boleh
+    await updateClass(admin, k.id, { ...input, quota: 3 }); // equal to participants -> allowed
   });
 });

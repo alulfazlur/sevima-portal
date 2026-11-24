@@ -40,14 +40,14 @@ async function expectAppError(p: Promise<unknown>) {
 
 beforeEach(resetDb);
 
-describe("C1: KRS hanya bila UKT semester berjalan LUNAS (ditegakkan di server)", () => {
-  it("UKT lunas -> boleh mengambil kelas", async () => {
+describe("C1: enrollment only when the current-semester UKT is PAID (enforced on the server)", () => {
+  it("paid UKT -> may take a class", async () => {
     const { ctx, k } = await setup({ status: "paid" });
     await enrollInClass(ctx, k.id);
     expect((await getMyEnrollment(ctx)).items).toHaveLength(1);
   });
 
-  it("UKT belum_bayar -> ditolak 403 dengan alasan jelas", async () => {
+  it("unpaid UKT -> rejected with 403 and a clear reason", async () => {
     const { ctx, k } = await setup({ status: "unpaid" });
     const err = await expectAppError(enrollInClass(ctx, k.id));
     expect(err.status).toBe(403);
@@ -55,19 +55,19 @@ describe("C1: KRS hanya bila UKT semester berjalan LUNAS (ditegakkan di server)"
     expect(err.message).toMatch(/belum lunas/i);
   });
 
-  it("UKT kedaluwarsa -> ditolak dengan alasan 'kedaluwarsa'", async () => {
+  it("expired UKT -> rejected with reason 'kedaluwarsa'", async () => {
     const { ctx, k } = await setup({ status: "expired" });
     const err = await expectAppError(enrollInClass(ctx, k.id));
     expect(err.code).toBe("expired");
   });
 
-  it("belum ada tagihan -> ditolak", async () => {
+  it("no invoice yet -> rejected", async () => {
     const { ctx, k } = await setup({ status: null });
     const err = await expectAppError(enrollInClass(ctx, k.id));
     expect(err.code).toBe("no_invoice");
   });
 
-  it("status akses untuk UI memuat alasan yang sama dengan penegakan server", async () => {
+  it("access status for the UI carries the same reason as the server enforcement", async () => {
     const { ctx } = await setup({ status: "unpaid" });
     const access = await getEnrollmentAccess(ctx);
     expect(access.open).toBe(false);
@@ -75,13 +75,13 @@ describe("C1: KRS hanya bila UKT semester berjalan LUNAS (ditegakkan di server)"
     expect(access.message).toBeTruthy();
   });
 
-  it("tidak ada baris KRS maupun kenaikan kuota saat ditolak", async () => {
+  it("no enrollment row and no quota increase when rejected", async () => {
     const { ctx, k } = await setup({ status: "unpaid" });
     await expectAppError(enrollInClass(ctx, k.id));
     expect((await getMyEnrollment(ctx)).items).toHaveLength(0);
   });
 
-  it("alur penuh: belum bayar (terkunci) -> webhook success -> KRS terbuka", async () => {
+  it("full flow: unpaid (locked) -> success webhook -> enrollment open", async () => {
     const { inst, ctx, k } = await setup({ status: "unpaid" });
     await expectAppError(enrollInClass(ctx, k.id));
 
@@ -92,7 +92,7 @@ describe("C1: KRS hanya bila UKT semester berjalan LUNAS (ditegakkan di server)"
     expect((await getMyEnrollment(ctx)).items).toHaveLength(1);
   });
 
-  it("webhook palsu (signature salah) TIDAK membuka KRS", async () => {
+  it("a forged webhook (wrong signature) does NOT open enrollment", async () => {
     const { ctx, k } = await setup({ status: "unpaid" });
     const w = buildWebhook("secret-salah", { institution: "UCD", number: "UKT-1" });
     await processWebhook(w.raw, w.signature);
@@ -100,27 +100,27 @@ describe("C1: KRS hanya bila UKT semester berjalan LUNAS (ditegakkan di server)"
     expect(err.code).toBe("unpaid");
   });
 
-  it("periode KRS ditutup -> ditolak walau UKT lunas", async () => {
+  it("enrollment period closed -> rejected even if UKT is paid", async () => {
     const { ctx, k } = await setup({ status: "paid", period: "tutup" });
     const err = await expectAppError(enrollInClass(ctx, k.id));
     expect(err.code).toBe("period_closed");
   });
 
-  it("periode KRS belum dibuka -> ditolak", async () => {
+  it("enrollment period not yet open -> rejected", async () => {
     const { ctx, k } = await setup({ status: "paid", period: "belum" });
     const err = await expectAppError(enrollInClass(ctx, k.id));
     expect(err.code).toBe("period_not_open");
   });
 
-  it("hanya role mahasiswa yang boleh mengambil kelas", async () => {
+  it("only the student role may take classes", async () => {
     const { ctx, k } = await setup();
     const err = await expectAppError(enrollInClass({ ...ctx, role: "academic_admin" }, k.id));
     expect(err.status).toBe(403);
   });
 });
 
-describe("KRS: ambil, batal, total SKS", () => {
-  it("mengambil kelas yang sama dua kali -> 409 dan kuota hanya naik sekali", async () => {
+describe("enrollment: take, drop, total credits", () => {
+  it("taking the same class twice -> 409 and quota rises only once", async () => {
     const { ctx, k } = await setup();
     await enrollInClass(ctx, k.id);
     const err = await expectAppError(enrollInClass(ctx, k.id));
@@ -129,7 +129,7 @@ describe("KRS: ambil, batal, total SKS", () => {
     expect(items).toHaveLength(1);
   });
 
-  it("membatalkan kelas mengembalikan slot dan mengurangi total SKS", async () => {
+  it("dropping a class returns the slot and reduces total credits", async () => {
     const { inst, sem, ctx, k } = await setup();
     const k2 = await seedClass(inst.id, sem.id, { credits: 2, quota: 5 });
     await enrollInClass(ctx, k.id); // 3 sks
@@ -140,13 +140,13 @@ describe("KRS: ambil, batal, total SKS", () => {
     expect((await getMyEnrollment(ctx)).totalCredits).toBe(3);
   });
 
-  it("membatalkan kelas yang tidak ada di KRS -> 404", async () => {
+  it("dropping a class that is not in the enrollment -> 404", async () => {
     const { ctx, k } = await setup();
     const err = await expectAppError(dropClass(ctx, k.id));
     expect(err.status).toBe(404);
   });
 
-  it("pembatalan ditolak ketika periode KRS sudah ditutup", async () => {
+  it("dropping is rejected once the enrollment period is closed", async () => {
     const { ctx, k } = await setup({ period: "tutup" });
     const err = await expectAppError(dropClass(ctx, k.id));
     expect(err.code).toBe("period_closed");

@@ -14,7 +14,7 @@ export function PeriodForm({
   endsAt,
 }: {
   semesterId: string;
-  /** "YYYY-MM-DDTHH:mm" dalam WIB, atau kosong bila belum ada periode. */
+  /** "YYYY-MM-DDTHH:mm" in WIB, or empty if there is no period yet. */
   startsAt?: string;
   endsAt?: string;
 }) {

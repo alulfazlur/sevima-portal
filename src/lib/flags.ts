@@ -1,6 +1,6 @@
 /**
- * Fitur demo (akun demo di halaman login, halaman mock gateway) aktif secara
- * default di development, dan di production hanya bila env-nya "true".
+ * Demo features (demo accounts on the login page, the mock gateway page) are on by
+ * default in development, and in production only when the env var is "true".
  */
 export function demoFlag(name: "SHOW_DEMO_ACCOUNTS" | "MOCK_GATEWAY_ENABLED"): boolean {
   const v = process.env[name];

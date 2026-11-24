@@ -1,4 +1,4 @@
-/** Helper HTTP untuk API mitra (dipakai oleh route handler /api/v1). */
+/** HTTP helpers for the partner API (used by the /api/v1 route handlers). */
 
 export function extractApiKey(request: Request) {
   const auth = request.headers.get("authorization");

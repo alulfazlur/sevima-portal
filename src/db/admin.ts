@@ -3,9 +3,9 @@ import { Pool } from "pg";
 import * as schema from "./schema";
 
 /**
- * Klien PEMILIK (superuser/BYPASSRLS): hanya untuk migrasi, seed, dan test.
- * JANGAN diimpor dari kode aplikasi (src/app, src/server, src/lib): klien ini
- * melewati Row-Level Security. Aturan ESLint `no-restricted-imports` menjaganya.
+ * OWNER client (superuser/BYPASSRLS): only for migrations, seed, and tests.
+ * Do NOT import it from application code (src/app, src/server, src/lib): this client
+ * bypasses Row-Level Security. The ESLint `no-restricted-imports` rule guards this.
  */
 export const adminPool = new Pool({ connectionString: process.env.DATABASE_ADMIN_URL, max: 4 });
 export const dbAdmin = drizzle(adminPool, { schema });

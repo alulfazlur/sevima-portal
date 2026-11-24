@@ -8,10 +8,10 @@ const query = z.object({
 });
 
 /**
- * API read-only untuk mitra. Hanya GET yang diekspor, jadi metode lain
- * otomatis dijawab 405 oleh Next. Institusi ditentukan oleh API key.
+ * Read-only API for partners. Only GET is exported, so other methods
+ * are answered with 405 by Next automatically. The institution is determined by the API key.
  *
- *   GET /api/v1/students?limit=50&cursor=<nim terakhir>
+ *   GET /api/v1/students?limit=50&cursor=<last student number>
  *   Authorization: Bearer mk_...
  */
 export async function GET(request: Request) {

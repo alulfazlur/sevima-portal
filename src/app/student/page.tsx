@@ -55,7 +55,7 @@ export default async function InvoicePage() {
           </section>
 
           <div aria-hidden className="relative h-0">
-            {/* z-10: bagian bawah tiket (mask) membuat stacking context dan menimpa garis tanpa ini */}
+            {/* z-10: the bottom part of the ticket (mask) creates a stacking context and would cover the line without this */}
             <div className="absolute inset-x-6 -top-px z-10 border-t-2 border-dashed border-foreground/25" />
           </div>
 

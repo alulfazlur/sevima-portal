@@ -5,10 +5,10 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
-  Arah desain: "warm editorial" — kertas hangat + tinta, satu aksen
-  ultramarine. Angka (nominal UKT, SKS) memakai serif display agar terasa
-  seperti dokumen resmi; antarmuka memakai sans yang netral. Warna status
-  murni semantik (lunas / belum bayar / kedaluwarsa).
+  Art direction: "warm editorial" — warm paper + ink, a single ultramarine
+  accent. Figures (UKT amount, credits) use a display serif to feel like an
+  official document; the interface uses a neutral sans. Status colours are
+  purely semantic (paid / unpaid / expired).
 */
 
 @theme inline {
@@ -63,7 +63,7 @@
 :root {
   --radius: 0.5rem;
 
-  /* Kertas dan tinta (tidak pernah hitam/putih murni) */
+  /* Paper and ink (never pure black/white) */
   --background: oklch(0.972 0.009 85);
   --foreground: oklch(0.22 0.02 70);
   --card: oklch(0.99 0.005 85);
@@ -143,9 +143,9 @@
   }
 
   /*
-    Kartu tagihan bergaya tiket: dua bagian (atas/bawah) yang masing-masing
-    memotong sudut pertemuan dengan mask, sehingga perforasi selalu tepat di
-    sambungan berapa pun tinggi isinya. Bayangan dipasang di pembungkus.
+    Ticket-style invoice card: two parts (top/bottom), each cutting the corner where they
+    meet with a mask, so the perforation always lands exactly on the seam however
+    tall the content. The shadow is applied on the wrapper.
   */
   .ticket {
     filter: drop-shadow(0 1px 0 oklch(0.22 0.02 70 / 0.14))
@@ -170,7 +170,7 @@
       radial-gradient(circle var(--n) at 100% 0, #0000 98%, #000) right / 51% 100% no-repeat;
   }
 
-  /* Muncul bertahap: hanya transform + opacity */
+  /* Staggered entrance: transform + opacity only */
   .rise {
     animation: rise 0.6s var(--ease-out) both;
     animation-delay: calc(var(--i, 0) * 70ms);

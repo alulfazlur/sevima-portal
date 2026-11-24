@@ -14,8 +14,8 @@ export async function saveClassAction(
 ): Promise<ActionResult> {
   const { ctx } = await requireUser("academic_admin");
   const r = await safe(async () => {
-    // Validasi sebenarnya ada di service (kelasInput); id institusi tidak
-    // pernah diambil dari form.
+    // The real validation lives in the service (classInput); the institution id is
+    // never taken from the form.
     const input = Object.fromEntries(formData) as unknown as ClassInput;
     if (classId) await updateClass(ctx, id.parse(classId), input);
     else await createClass(ctx, input);

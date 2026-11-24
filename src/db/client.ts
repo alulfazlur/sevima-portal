@@ -3,10 +3,10 @@ import { Pool } from "pg";
 import * as schema from "./schema";
 
 /**
- * Klien APLIKASI. Terhubung sebagai peran `portal_app` (bukan superuser, tanpa
- * BYPASSRLS) sehingga Row-Level Security berlaku. Semua akses data tenant HARUS
- * lewat withTenant() (src/db/tenant.ts). Klien pemilik ada di ./admin dan tidak
- * boleh dipakai di src/app, src/server, atau src/lib (dijaga oleh ESLint).
+ * APPLICATION client. Connects as the `portal_app` role (not a superuser, no
+ * BYPASSRLS) so Row-Level Security applies. ALL tenant data access MUST go
+ * through withTenant() (src/db/tenant.ts). The owner client lives in ./admin and must
+ * not be used in src/app, src/server, or src/lib (enforced by ESLint).
  */
 const globalForDb = globalThis as unknown as { pgPool?: Pool };
 

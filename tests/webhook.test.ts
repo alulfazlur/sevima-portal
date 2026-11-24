@@ -26,7 +26,7 @@ async function setup(status: "unpaid" | "paid" | "expired" = "unpaid") {
 beforeEach(resetDb);
 
 describe("webhook: signature", () => {
-  it("menerima signature valid dan melunasi tagihan", async () => {
+  it("accepts a valid signature and marks the invoice paid", async () => {
     const { inst, t } = await setup();
     const { raw, signature } = buildWebhook(inst.secret, { institution: "UCD", number: "UKT-0001" });
 
@@ -37,7 +37,7 @@ describe("webhook: signature", () => {
     expect(await invoiceStatus(t.id)).toBe("paid");
   });
 
-  it("menerima format 'sha256=<hex>'", async () => {
+  it("accepts the 'sha256=<hex>' format", async () => {
     const { inst, t } = await setup();
     const { raw, signature } = buildWebhook(inst.secret, { institution: "UCD", number: "UKT-0001" });
 
@@ -47,7 +47,7 @@ describe("webhook: signature", () => {
     expect(await invoiceStatus(t.id)).toBe("paid");
   });
 
-  it("menolak signature salah dengan 401 dan tidak mengubah tagihan", async () => {
+  it("rejects a wrong signature with 401 and does not change the invoice", async () => {
     const { inst, t } = await setup();
     const { raw } = buildWebhook(inst.secret, { institution: "UCD", number: "UKT-0001" });
 
@@ -57,16 +57,16 @@ describe("webhook: signature", () => {
     expect(await invoiceStatus(t.id)).toBe("unpaid");
   });
 
-  it("menolak jika header signature tidak ada", async () => {
+  it("rejects when the signature header is missing", async () => {
     const { inst } = await setup();
     const { raw } = buildWebhook(inst.secret, { institution: "UCD", number: "UKT-0001" });
     expect((await processWebhook(raw, null)).httpStatus).toBe(401);
   });
 
-  it("menolak signature yang dibuat dengan secret institusi LAIN", async () => {
+  it("rejects a signature made with ANOTHER institution's secret", async () => {
     const { t } = await setup();
     const { inst: instB } = await seedCampus("ITBH");
-    // Penyerang memegang secret ITBH tetapi mengaku sebagai UCD.
+    // The attacker holds ITBH's secret but claims to be UCD.
     const { raw, signature } = buildWebhook(instB.secret, { institution: "UCD", number: "UKT-0001" });
 
     const res = await processWebhook(raw, signature);
@@ -75,19 +75,19 @@ describe("webhook: signature", () => {
     expect(await invoiceStatus(t.id)).toBe("unpaid");
   });
 
-  it("memberi respons yang sama untuk institusi tidak dikenal (tidak membocorkan kode)", async () => {
+  it("gives the same response for an unknown institution (does not leak codes)", async () => {
     const { raw, signature } = buildWebhook("apa-saja", { institution: "XXX", number: "UKT-0001" });
     const res = await processWebhook(raw, signature);
     expect(res.httpStatus).toBe(401);
     expect(res.body.error).toBe("invalid_signature");
   });
 
-  it("menolak body yang bukan JSON dengan 400", async () => {
+  it("rejects a non-JSON body with 400", async () => {
     const res = await processWebhook("bukan json", "x");
     expect(res.httpStatus).toBe(400);
   });
 
-  it("signature dihitung dari raw body: mengubah satu byte membatalkannya", async () => {
+  it("the signature is computed from the raw body: changing one byte invalidates it", async () => {
     const { inst } = await setup();
     const { raw, signature } = buildWebhook(inst.secret, { institution: "UCD", number: "UKT-0001" });
     const modified = raw.replace("UKT-0001", "UKT-0002");
@@ -95,8 +95,8 @@ describe("webhook: signature", () => {
   });
 });
 
-describe("webhook: idempotensi", () => {
-  it("event_id yang sama diproses sekali; pengiriman ulang = duplikat", async () => {
+describe("webhook: idempotency", () => {
+  it("the same event_id is processed once; a re-delivery = duplicate", async () => {
     const { inst, t } = await setup();
     const w = buildWebhook(inst.secret, { institution: "UCD", number: "UKT-0001", eventId: "evt_1" });
 
@@ -109,7 +109,7 @@ describe("webhook: idempotensi", () => {
     expect(await invoiceStatus(t.id)).toBe("paid");
   });
 
-  it("pengiriman duplikat TIDAK menimpa status yang sudah berubah setelahnya", async () => {
+  it("a duplicate delivery does NOT overwrite a status that changed afterwards", async () => {
     const { inst, t } = await setup();
     const expired = buildWebhook(inst.secret, {
       institution: "UCD", number: "UKT-0001", event: "payment.expired", eventId: "evt_exp",
@@ -119,13 +119,13 @@ describe("webhook: idempotensi", () => {
     });
 
     await processWebhook(expired.raw, expired.signature);
-    await processWebhook(success.raw, success.signature); // -> lunas
-    await processWebhook(expired.raw, expired.signature); // duplikat lama
+    await processWebhook(success.raw, success.signature); // -> paid
+    await processWebhook(expired.raw, expired.signature); // old duplicate
 
     expect(await invoiceStatus(t.id)).toBe("paid");
   });
 
-  it("10 pengiriman PARALEL dengan event_id sama: tepat satu diproses", async () => {
+  it("10 PARALLEL deliveries with the same event_id: exactly one is processed", async () => {
     const { inst } = await setup();
     const w = buildWebhook(inst.secret, { institution: "UCD", number: "UKT-0001", eventId: "evt_par" });
 
@@ -138,7 +138,7 @@ describe("webhook: idempotensi", () => {
     expect(result.every((h) => h.httpStatus === 200)).toBe(true);
   });
 
-  it("event_id yang sama boleh dipakai institusi berbeda", async () => {
+  it("the same event_id may be used by a different institution", async () => {
     const a = await setup();
     const b = await seedCampus("ITBH");
     const { student } = await seedStudent(b.inst.id);
@@ -153,7 +153,7 @@ describe("webhook: idempotensi", () => {
     expect(await invoiceStatus(tb.id)).toBe("paid");
   });
 
-  it("event ber-signature palsu tidak bisa 'memblokir' event_id yang sah", async () => {
+  it("an event with a forged signature cannot 'block' a legitimate event_id", async () => {
     const { inst, t } = await setup();
     const forged = buildWebhook("secret-salah", { institution: "UCD", number: "UKT-0001", eventId: "evt_x" });
     const valid = buildWebhook(inst.secret, { institution: "UCD", number: "UKT-0001", eventId: "evt_x" });
@@ -166,15 +166,15 @@ describe("webhook: idempotensi", () => {
   });
 });
 
-describe("webhook: status mencerminkan kondisi pembayaran sebenarnya", () => {
-  it("payment.expired mengubah belum_bayar menjadi kedaluwarsa", async () => {
+describe("webhook: the status reflects the real payment state", () => {
+  it("payment.expired turns unpaid into expired", async () => {
     const { inst, t } = await setup();
     const w = buildWebhook(inst.secret, { institution: "UCD", number: "UKT-0001", event: "payment.expired" });
     await processWebhook(w.raw, w.signature);
     expect(await invoiceStatus(t.id)).toBe("expired");
   });
 
-  it("event tidak berurutan: expired datang SETELAH success -> tetap lunas", async () => {
+  it("out-of-order events: expired arrives AFTER success -> stays paid", async () => {
     const { inst, t } = await setup();
     const ok = buildWebhook(inst.secret, { institution: "UCD", number: "UKT-0001", event: "payment.success" });
     const exp = buildWebhook(inst.secret, { institution: "UCD", number: "UKT-0001", event: "payment.expired" });
@@ -186,14 +186,14 @@ describe("webhook: status mencerminkan kondisi pembayaran sebenarnya", () => {
     expect(await invoiceStatus(t.id)).toBe("paid");
   });
 
-  it("pembayaran terlambat: success setelah kedaluwarsa -> lunas", async () => {
+  it("late payment: success after expiry -> paid", async () => {
     const { inst, t } = await setup("expired");
     const w = buildWebhook(inst.secret, { institution: "UCD", number: "UKT-0001", event: "payment.success" });
     await processWebhook(w.raw, w.signature);
     expect(await invoiceStatus(t.id)).toBe("paid");
   });
 
-  it("jumlah tidak cocok -> anomali, tagihan TIDAK dilunasi", async () => {
+  it("amount mismatch -> anomaly, the invoice is NOT paid", async () => {
     const { inst, t } = await setup();
     const w = buildWebhook(inst.secret, {
       institution: "UCD", number: "UKT-0001", event: "payment.success", amount: 1000,
@@ -203,7 +203,7 @@ describe("webhook: status mencerminkan kondisi pembayaran sebenarnya", () => {
     expect(await invoiceStatus(t.id)).toBe("unpaid");
   });
 
-  it("nomor tagihan tidak dikenal -> 200 + dicatat, tanpa error", async () => {
+  it("unknown invoice number -> 200 + recorded, no error", async () => {
     const { inst } = await setup();
     const w = buildWebhook(inst.secret, { institution: "UCD", number: "TIDAK-ADA" });
     const res = await processWebhook(w.raw, w.signature);
@@ -211,7 +211,7 @@ describe("webhook: status mencerminkan kondisi pembayaran sebenarnya", () => {
     expect(res.body.result).toBe("ignored");
   });
 
-  it("success dan expired bersamaan: hasil akhir selalu lunas", async () => {
+  it("success and expired at the same time: the final result is always paid", async () => {
     const { inst, t } = await setup();
     const ok = buildWebhook(inst.secret, { institution: "UCD", number: "UKT-0001", event: "payment.success" });
     const exp = buildWebhook(inst.secret, { institution: "UCD", number: "UKT-0001", event: "payment.expired" });
@@ -225,7 +225,7 @@ describe("webhook: status mencerminkan kondisi pembayaran sebenarnya", () => {
     expect(await invoiceStatus(t.id)).toBe("paid");
   });
 
-  it("decideTransition: lunas bersifat final terhadap expired", () => {
+  it("decideTransition: paid is final against expired", () => {
     expect(
       decideTransition({ status: "paid", event: "payment.expired", invoiceAmount: 1 }).newStatus,
     ).toBeUndefined();
@@ -233,14 +233,14 @@ describe("webhook: status mencerminkan kondisi pembayaran sebenarnya", () => {
 });
 
 describe("webhook: audit", () => {
-  it("SEMUA notifikasi dicatat: sah, duplikat, signature salah, dan bukan JSON", async () => {
+  it("ALL notifications are recorded: valid, duplicate, wrong signature, and not JSON", async () => {
     const { inst } = await setup();
     const w = buildWebhook(inst.secret, { institution: "UCD", number: "UKT-0001", eventId: "evt_a" });
 
-    await processWebhook(w.raw, w.signature); // diproses
-    await processWebhook(w.raw, w.signature); // duplikat
-    await processWebhook(w.raw, "salah"); // ditolak
-    await processWebhook("{{", "x"); // ditolak
+    await processWebhook(w.raw, w.signature); // processed
+    await processWebhook(w.raw, w.signature); // duplicate
+    await processWebhook(w.raw, "wrong"); // rejected
+    await processWebhook("{{", "x"); // rejected
 
     const rows = await dbAdmin.select().from(webhookEvents);
     expect(rows.map((r) => r.result).sort()).toEqual(["duplicate", "processed", "rejected", "rejected"]);
@@ -249,7 +249,7 @@ describe("webhook: audit", () => {
     expect(rows.some((r) => r.payload === w.raw)).toBe(true);
   });
 
-  it("webhook institusi A tidak mengubah tagihan ber-nomor sama milik institusi B", async () => {
+  it("institution A's webhook does not change institution B's invoice with the same number", async () => {
     const a = await setup();
     const b = await seedCampus("ITBH");
     const { student } = await seedStudent(b.inst.id);

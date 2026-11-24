@@ -7,10 +7,10 @@ import { LoginForm, type DemoGroup } from "./login-form";
 
 export const metadata: Metadata = { title: "Masuk" };
 
-// Dibaca dari env saat request, bukan saat build.
+// Read from env at request time, not at build time.
 export const dynamic = "force-dynamic";
 
-// Harus sama dengan akun di src/db/seed.ts.
+// Must match the accounts in src/db/seed.ts.
 const DEMO: DemoGroup[] = [
   {
     campus: "Universitas Cendekia Nusantara (UCD)",

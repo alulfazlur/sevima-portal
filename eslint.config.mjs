@@ -6,7 +6,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    // Klien PEMILIK database melewati Row-Level Security: hanya untuk migrasi, seed, dan test.
+    // The database OWNER client bypasses Row-Level Security: only for migrations, seed, and tests.
     files: ["src/app/**", "src/server/**", "src/lib/**", "src/components/**"],
     rules: {
       "no-restricted-imports": [

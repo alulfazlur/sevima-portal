@@ -8,14 +8,14 @@ import { AppError, requireRole, type Ctx } from "./core";
 
 const KEY_PREFIX = "mk_";
 
-/** Hash cepat (SHA-256) cukup karena key acak 256-bit, bukan kata sandi buatan manusia. */
+/** A fast hash (SHA-256) is enough because the key is 256-bit random, not a human-made password. */
 export const hashKey = (key: string) => createHash("sha256").update(key).digest("hex");
 
 const partnerName = z.string().trim().min(2, "Nama mitra minimal 2 karakter.").max(80);
 
 /**
- * Membuat API key untuk satu mitra. Key lengkap dikembalikan SEKALI ini saja;
- * yang disimpan hanya hash dan prefix.
+ * Creates an API key for one partner. The full key is returned ONLY this once;
+ * only the hash and prefix are stored.
  */
 export async function createApiKey(ctx: Ctx, name: string) {
   requireRole(ctx, "operator");
@@ -68,17 +68,17 @@ export async function revokeApiKey(ctx: Ctx, id: string) {
 }
 
 /**
- * Mengautentikasi key mitra. Institusi SELALU diambil dari baris key di
- * database; mitra tidak bisa memilih institusi lewat parameter apa pun.
- * Pencarian awal memakai fungsi definer (tenant belum diketahui); setelah itu
- * semua tulis berjalan dalam konteks tenant milik key tersebut.
+ * Authenticates a partner key. The institution ALWAYS comes from the key row in the
+ * database; a partner cannot choose an institution via any parameter.
+ * The initial lookup uses a definer function (tenant not yet known); after that
+ * all writes run in the tenant context of that key.
  */
 export async function authenticateApiKey(rawKey: string | null | undefined) {
   if (!rawKey || !rawKey.startsWith(KEY_PREFIX) || rawKey.length > 128) return null;
   const k = await findApiKeyByHash(hashKey(rawKey));
   if (!k || k.revoked_at) return null;
 
-  // Catat pemakaian terakhir maksimal 1x/menit agar baca tidak jadi tulis.
+  // Record last use at most once per minute so a read does not become a write.
   await withTenant(k.institution_id, (tx) =>
     tx
       .update(apiKeys)
@@ -107,9 +107,9 @@ export type PartnerData = {
 const MAX_LIMIT = 100;
 
 /**
- * Data untuk mitra: HANYA yang diperlukan (identitas akademik, status UKT,
- * KRS semester berjalan). Email, id internal, jumlah tagihan, dan akun user
- * tidak pernah ikut keluar. Tiga query tetap, tidak N+1.
+ * Data for partners: ONLY what is needed (academic identity, UKT status,
+ * current-semester enrollment). Email, internal ids, invoice amounts, and user accounts
+ * never leave. Three fixed queries, no N+1.
  */
 async function queryPartnerData(
   tx: Tx,

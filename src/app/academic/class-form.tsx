@@ -142,7 +142,7 @@ export function ClassFormDialog({
   );
 }
 
-/** Dua langkah tanpa dialog: klik pertama meminta konfirmasi. */
+/** Two steps without a dialog: the first click asks for confirmation. */
 export function DeleteClassButton({ id, code, enrolledCount }: { id: string; code: string; enrolledCount: number }) {
   const [confirming, setConfirming] = useState(false);
   const [pending, start] = useTransition();

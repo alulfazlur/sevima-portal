@@ -19,7 +19,7 @@ async function twoCampuses() {
   const b = await seedCampus("ITBH");
   const mA = await seedStudent(a.inst.id, "A001");
   const mB = await seedStudent(b.inst.id, "B001");
-  // Nomor tagihan SAMA di dua institusi (diperbolehkan).
+  // The SAME invoice number in two institutions (allowed).
   const tA = await seedInvoice(a.inst.id, mA.student.id, a.sem.id, { number: "UKT-0001", status: "paid" });
   const tB = await seedInvoice(b.inst.id, mB.student.id, b.sem.id, { number: "UKT-0001", status: "paid" });
   const kA = await seedClass(a.inst.id, a.sem.id, { code: "MK-A" });
@@ -29,8 +29,8 @@ async function twoCampuses() {
 
 beforeEach(resetDb);
 
-describe("isolasi data antar-institusi", () => {
-  it("admin keuangan hanya melihat tagihan institusinya", async () => {
+describe("data isolation between institutions", () => {
+  it("the finance admin only sees their own institution's invoices", async () => {
     const { a, b } = await twoCampuses();
     const adminA = await seedUser(a.inst.id, "finance_admin");
     const adminB = await seedUser(b.inst.id, "finance_admin");
@@ -43,28 +43,28 @@ describe("isolasi data antar-institusi", () => {
     expect(listA.total).toBe(1);
   });
 
-  it("pencarian dan filter status tidak keluar dari institusi", async () => {
+  it("search and status filter never leave the institution", async () => {
     const { a } = await twoCampuses();
     const adminA = await seedUser(a.inst.id, "finance_admin");
-    // 'B001' adalah NIM milik institusi B: tidak boleh ketemu dari A.
+    // 'B001' is institution B's student number: it must not be found from A.
     expect((await listInstitutionInvoices(adminA, { q: "B001" })).rows).toHaveLength(0);
     expect((await listInstitutionInvoices(adminA, { status: "paid" })).rows).toHaveLength(1);
   });
 
-  it("ringkasan tagihan dihitung per institusi", async () => {
+  it("the invoice summary is computed per institution", async () => {
     const { a } = await twoCampuses();
     const adminA = await seedUser(a.inst.id, "finance_admin");
     expect(await getInvoiceSummary(adminA)).toEqual({ unpaid: 0, paid: 1, expired: 0 });
   });
 
-  it("role selain admin_keuangan ditolak melihat daftar tagihan", async () => {
+  it("roles other than finance_admin are refused the invoice list", async () => {
     const { a, mA } = await twoCampuses();
     await expect(listInstitutionInvoices(mA.ctx)).rejects.toMatchObject({ status: 403 });
     const academic = await seedUser(a.inst.id, "academic_admin");
     await expect(listInstitutionInvoices(academic)).rejects.toMatchObject({ status: 403 });
   });
 
-  it("mahasiswa A tidak bisa mengambil kelas milik institusi B (404)", async () => {
+  it("student A cannot take a class of institution B (404)", async () => {
     const { mA, kB } = await twoCampuses();
     await expect(enrollInClass(mA.ctx, kB.id)).rejects.toMatchObject({
       code: "class_not_found",
@@ -73,24 +73,24 @@ describe("isolasi data antar-institusi", () => {
     expect(await dbAdmin.select().from(enrollmentItems)).toHaveLength(0);
   });
 
-  it("daftar kelas mahasiswa hanya berisi kelas institusinya", async () => {
+  it("the student's class list contains only their institution's classes", async () => {
     const { mA } = await twoCampuses();
     const classList = await listClassesForStudent(mA.ctx);
     expect(classList.map((k) => k.code)).toEqual(["MK-A"]);
   });
 
-  it("mahasiswa A tidak bisa membayar tagihan milik institusi B", async () => {
+  it("student A cannot pay institution B's invoice", async () => {
     const { mA, tB } = await twoCampuses();
     await expect(startPayment(mA.ctx, tB.id)).rejects.toMatchObject({ status: 404 });
   });
 
-  it("mahasiswa tidak bisa membayar tagihan MAHASISWA LAIN di institusi yang sama", async () => {
+  it("a student cannot pay ANOTHER STUDENT's invoice in the same institution", async () => {
     const { a, tA } = await twoCampuses();
     const other = await seedStudent(a.inst.id, "A002");
     await expect(startPayment(other.ctx, tA.id)).rejects.toMatchObject({ status: 404 });
   });
 
-  it("admin akademik A tidak bisa mengubah/menghapus kelas institusi B", async () => {
+  it("academic admin A cannot modify/delete institution B's class", async () => {
     const { a, kB } = await twoCampuses();
     const adminA = await seedUser(a.inst.id, "academic_admin");
     const input = {
@@ -99,12 +99,12 @@ describe("isolasi data antar-institusi", () => {
     };
     await expect(updateClass(adminA, kB.id, input)).rejects.toMatchObject({ status: 404 });
     await expect(deleteClass(adminA, kB.id)).rejects.toMatchObject({ status: 409 });
-    // Kelas B masih utuh dan tidak berubah.
+    // B's class is still intact and unchanged.
     const [intact] = await dbAdmin.select().from(classes).where(eq(classes.id, kB.id));
     expect(intact).toMatchObject({ code: "MK-B", quota: 30 });
   });
 
-  it("admin akademik A tidak bisa membuat kelas/periode di semester institusi B", async () => {
+  it("academic admin A cannot create a class/period in institution B's semester", async () => {
     const { a, b } = await twoCampuses();
     const adminA = await seedUser(a.inst.id, "academic_admin");
     await expect(
@@ -119,8 +119,8 @@ describe("isolasi data antar-institusi", () => {
   });
 });
 
-describe("isolasi di level database (FK komposit)", () => {
-  it("tagihan institusi A tidak bisa menunjuk mahasiswa institusi B", async () => {
+describe("isolation at the database level (composite FK)", () => {
+  it("institution A's invoice cannot point at institution B's student", async () => {
     const { a, mB } = await twoCampuses();
     await expect(
       dbAdmin.insert(invoices).values({
@@ -134,7 +134,7 @@ describe("isolasi di level database (FK komposit)", () => {
     ).rejects.toThrow();
   });
 
-  it("KRS institusi A tidak bisa menunjuk kelas institusi B", async () => {
+  it("institution A's enrollment cannot point at institution B's class", async () => {
     const { a, mA, kB } = await twoCampuses();
     await expect(
       dbAdmin.insert(enrollmentItems).values({
@@ -145,9 +145,9 @@ describe("isolasi di level database (FK komposit)", () => {
     ).rejects.toThrow();
   });
 
-  it("nomor tagihan unik di dalam institusi, tetapi boleh sama antar institusi", async () => {
+  it("invoice number is unique within an institution, but may repeat across institutions", async () => {
     const { a, tB } = await twoCampuses();
-    expect(tB.number).toBe("UKT-0001"); // sama dengan A: sudah lolos di twoCampuses()
+    expect(tB.number).toBe("UKT-0001"); // same as A: already passed in twoCampuses()
     const m2 = await seedStudent(a.inst.id, "A002");
     await expect(
       seedInvoice(a.inst.id, m2.student.id, a.sem.id, { number: "UKT-0001" }),

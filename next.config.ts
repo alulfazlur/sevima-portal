@@ -1,11 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Test e2e membangun ke folder sendiri agar tidak menimpa `.next` milik dev server.
+  // The e2e build goes to its own folder so it does not overwrite the dev server's `.next`.
   distDir: process.env.NEXT_DIST_DIR || ".next",
-  // Aplikasi ini hampir seluruhnya per-user (session + data per institusi),
-  // jadi kita tidak memakai Cache Components / partial prefetching.
-  // Lihat DECISIONS.md.
+  // This application is almost entirely per-user (session + per-institution data),
+  // so we do not use Cache Components / partial prefetching.
+  // See DECISIONS.md.
   turbopack: {
     rules: {
       "*.css": {

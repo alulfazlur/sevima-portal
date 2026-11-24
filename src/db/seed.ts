@@ -86,8 +86,8 @@ async function main() {
       throw new Error(`HMAC_SECRET_${k.code} belum diatur. Jalankan \`npm run setup:env\` atau isi .env.`);
     }
 
-    // Secret selalu disinkronkan dari env, sehingga secret asli dari email
-    // cukup ditaruh di .env lalu `npm run db:seed` dijalankan ulang.
+    // The secret is always synced from env, so the real secret from an email
+    // only needs to go into .env and `npm run db:seed` be run again.
     const [inst] = await db
       .insert(institutions)
       .values({ code: k.code, name: k.name, hmacSecret: secret })
@@ -156,7 +156,7 @@ async function main() {
         institutionId: inst.id,
         studentId: studentRow.id,
         semesterId: sem.id,
-        // Nomor SAMA di dua institusi: unik hanya di dalam institusi.
+        // SAME number in two institutions: unique only within an institution.
         number: `UKT-2026-${String(i + 1).padStart(4, "0")}`,
         amount: 4_500_000 + i * 500_000,
         status: m.status,

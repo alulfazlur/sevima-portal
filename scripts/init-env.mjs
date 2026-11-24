@@ -1,9 +1,9 @@
-// Membuat atau meng-UPGRADE .env dari .env.example. Tidak pernah mencetak nilai rahasia.
+// Creates or UPGRADES .env from .env.example. Never prints secret values.
 //
-//  - .env belum ada : dibuat, secret diisi acak.
-//  - .env sudah ada : variabel baru dari .env.example ditambahkan, dan DATABASE_URL lama yang masih
-//    memakai superuser dipindah ke DATABASE_ADMIN_URL lalu diganti URL peran `portal_app`
-//    (supaya Row-Level Security berlaku). Nilai yang sudah ada tidak ditimpa.
+//  - .env does not exist : it is created, with random secrets.
+//  - .env already exists : new variables from .env.example are added, and an old DATABASE_URL that still
+//    uses the superuser is moved to DATABASE_ADMIN_URL and replaced by the `portal_app` role URL
+//    (so Row-Level Security applies). Existing values are not overwritten.
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -39,7 +39,7 @@ for (const [key, def] of Object.entries(exampleVars)) {
 }
 current = parse(text);
 
-// Kata sandi peran aplikasi masuk ke DATABASE_URL.
+// The application role's password goes into DATABASE_URL.
 const pw = current.APP_DB_PASSWORD;
 if (current.DATABASE_URL?.includes("<APP_DB_PASSWORD>")) {
   text = setKey(text, "DATABASE_URL", current.DATABASE_URL.replace("<APP_DB_PASSWORD>", pw));
@@ -47,7 +47,7 @@ if (current.DATABASE_URL?.includes("<APP_DB_PASSWORD>")) {
 }
 current = parse(text);
 
-// Upgrade .env lama: DATABASE_URL yang memakai peran lain (mis. postgres) akan melewati RLS.
+// Upgrade an old .env: a DATABASE_URL using another role (e.g. postgres) would bypass RLS.
 try {
   const u = new URL(current.DATABASE_URL);
   if (u.username !== "portal_app") {
@@ -60,7 +60,7 @@ try {
     diubah.push("DATABASE_URL (dialihkan ke peran portal_app)", "DATABASE_ADMIN_URL");
   }
 } catch {
-  // DATABASE_URL kosong/tidak valid: dibiarkan; aplikasi akan memberi pesan galat yang jelas.
+  // Empty/invalid DATABASE_URL: left alone; the application will give a clear error message.
 }
 
 if (!baru && diubah.length === 0) {

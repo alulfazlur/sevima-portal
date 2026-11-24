@@ -7,9 +7,9 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 let roleCheck: Promise<void> | undefined;
 
 /**
- * Fail-closed: bila koneksi aplikasi ternyata superuser atau BYPASSRLS, RLS tidak
- * berlaku sama sekali dan isolasi tenant hanya bergantung pada filter di kode.
- * Lebih baik menolak berjalan daripada diam-diam kehilangan lapisan itu.
+ * Fail-closed: if the application connection turns out to be a superuser or BYPASSRLS, RLS
+ * does not apply at all and tenant isolation depends only on filters in code.
+ * Better to refuse to run than to silently lose that layer.
  */
 export async function assertRoleWithoutBypass(p: Pool): Promise<void> {
   const {
@@ -25,7 +25,7 @@ export async function assertRoleWithoutBypass(p: Pool): Promise<void> {
   }
 }
 
-/** Diperiksa sekali per proses; bila gagal, tidak di-cache supaya galat sementara bisa pulih. */
+/** Checked once per process; on failure it is not cached so a transient error can recover. */
 function ensureRlsEffective(): Promise<void> {
   roleCheck ??= assertRoleWithoutBypass(pool).catch((e) => {
     roleCheck = undefined;
@@ -35,10 +35,10 @@ function ensureRlsEffective(): Promise<void> {
 }
 
 /**
- * Menjalankan `fn` dalam transaksi dengan konteks tenant. Postgres (RLS) hanya
- * menampilkan/menulis baris milik `institusiId`, apa pun query yang ditulis.
- * Konteks bersifat lokal-transaksi (set_config(..., true)), jadi tidak bocor ke
- * request lain yang memakai koneksi pool yang sama.
+ * Runs `fn` in a transaction with tenant context. Postgres (RLS) only shows/writes
+ * rows of `institutionId`, whatever query is written.
+ * The context is transaction-local (set_config(..., true)), so it does not leak into
+ * other requests that use the same pooled connection.
  */
 export async function withTenant<T>(institutionId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
   if (!UUID_RE.test(institutionId)) throw new Error("institusiId tidak valid.");
@@ -50,7 +50,7 @@ export async function withTenant<T>(institutionId: string, fn: (tx: Tx) => Promi
 }
 
 /* ------------------------------------------------------------------------- */
-/* Pencarian SEBELUM tenant diketahui: lewat fungsi SECURITY DEFINER yang sempit */
+/* Lookups BEFORE the tenant is known: through narrow SECURITY DEFINER functions */
 /* ------------------------------------------------------------------------- */
 
 export type UserLogin = {
@@ -96,8 +96,8 @@ export async function findApiKeyByHash(hash: string): Promise<ApiKeyRow | undefi
 
 export async function findTakenEmails(emails: string[]): Promise<Set<string>> {
   if (emails.length === 0) return new Set();
-  // Drizzle memecah array JS menjadi beberapa parameter, jadi array dikirim sebagai SATU
-  // literal array Postgres ('{"a","b"}') dengan escape \ dan ".
+  // Drizzle splits a JS array into several parameters, so the array is sent as ONE
+  // Postgres array literal ('{"a","b"}') with \ and " escaped.
   const literal = `{${emails.map((e) => `"${e.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`).join(",")}}`;
   const r = await db.execute<{ auth_emails_taken: string }>(
     sql`select * from auth_emails_taken(${literal}::text[])`,

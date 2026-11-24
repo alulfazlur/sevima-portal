@@ -9,7 +9,7 @@ const CONFIG = {
 
 export type InvoiceStatus = keyof typeof CONFIG;
 
-/** Status tidak hanya dibedakan warna: ikon + teks agar terbaca tanpa warna. */
+/** Status is not distinguished by colour alone: icon + text so it reads without colour. */
 export function StatusBadge({ status, className }: { status: InvoiceStatus; className?: string }) {
   const { label, cls, Icon } = CONFIG[status];
   return (

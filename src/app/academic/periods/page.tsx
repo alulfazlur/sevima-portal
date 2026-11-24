@@ -5,7 +5,7 @@ import { PeriodForm } from "./period-form";
 
 export const metadata: Metadata = { title: "Periode KRS" };
 
-/** Date -> "YYYY-MM-DDTHH:mm" di zona WIB, untuk <input type="datetime-local">. */
+/** Date -> "YYYY-MM-DDTHH:mm" in WIB (Asia/Jakarta), for <input type="datetime-local">. */
 const toWib = (d: Date) => d.toLocaleString("sv-SE", { timeZone: "Asia/Jakarta" }).slice(0, 16).replace(" ", "T");
 
 export default async function PeriodsPage() {

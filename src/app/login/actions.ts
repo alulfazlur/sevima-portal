@@ -12,8 +12,8 @@ const schema = z.object({
   password: z.string().min(1, "Kata sandi wajib diisi."),
 });
 
-// Hash asli untuk dibandingkan saat email tidak ditemukan: waktu respons sama
-// baik user ada maupun tidak (mencegah user enumeration).
+// A real hash to compare against when the email is not found: response time is the same
+// whether or not the user exists (prevents user enumeration).
 const DUMMY_HASH = bcrypt.hashSync("tidak-dipakai", 10);
 
 export async function login(
@@ -26,7 +26,7 @@ export async function login(
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
-  // Login terjadi sebelum tenant diketahui: lewat fungsi definer yang hanya mencari 1 pengguna.
+  // Login happens before the tenant is known: through a definer function that looks up only 1 user.
   const user = await findUserByEmail(parsed.data.email);
   const valid = await bcrypt.compare(parsed.data.password, user?.password_hash ?? DUMMY_HASH);
   if (!user || !valid) return { error: "Email atau kata sandi salah." };

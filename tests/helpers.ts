@@ -137,7 +137,7 @@ export async function seedClass(
   return row;
 }
 
-/** Satu kampus lengkap: semester berjalan, periode KRS terbuka, admin, kelas. */
+/** One complete campus: current semester, open enrollment period, admins, classes. */
 export async function seedCampus(code: string, period: "buka" | "belum" | "tutup" = "buka") {
   const inst = await seedInstitution(code);
   const sem = await seedSemester(inst.id);
@@ -145,7 +145,7 @@ export async function seedCampus(code: string, period: "buka" | "belum" | "tutup
   return { inst, sem, periodRow };
 }
 
-/** Membuat body + signature webhook seperti yang dilakukan gateway. */
+/** Builds a webhook body + signature the way the gateway does. */
 export function buildWebhook(
   secret: string,
   p: {

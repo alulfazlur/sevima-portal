@@ -1,8 +1,8 @@
 import "dotenv/config";
 
 /**
- * Database KHUSUS e2e. Namanya dikunci `sevima_e2e` karena global-setup menjalankan
- * `seed --reset` (TRUNCATE): tidak boleh pernah menunjuk ke database development.
+ * Dedicated e2e database. The name is pinned to `sevima_e2e` because global-setup runs
+ * `seed --reset` (TRUNCATE): it must never point at the development database.
  */
 export const E2E_DB = "sevima_e2e";
 export const E2E_PORT = Number(process.env.E2E_PORT ?? 3100);
@@ -23,7 +23,7 @@ app.password = requireEnv("APP_DB_PASSWORD");
 
 export const E2E_ADMIN_URL = admin.toString();
 export const E2E_APP_URL = app.toString();
-/** Koneksi ke server Postgres (database `postgres`) untuk membuat database e2e bila belum ada. */
+/** Connection to the Postgres server (database `postgres`) used to create the e2e database if missing. */
 export const E2E_SERVER_URL = (() => {
   const u = new URL(admin);
   u.pathname = "/postgres";

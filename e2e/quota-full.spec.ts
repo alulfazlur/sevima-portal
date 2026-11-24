@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { payViaGateway, card, goToPage, signIn, newUser } from "./helpers";
 
-test("kuota 1: halaman basi tidak bisa merebut kursi yang sudah diambil orang lain (ditegakkan server)", async ({ page, browser }) => {
-  // B (mhs4, belum bayar) membayar lalu membuka daftar kelas: IF106 masih tampak "Ambil".
+test("quota 1: a stale page cannot grab a seat someone else already took (enforced by the server)", async ({ page, browser }) => {
+  // B (mhs4, unpaid) pays then opens the class list: IF106 still shows "Ambil".
   const b = page;
   await signIn(b, "mhs4@ucd.test");
   await payViaGateway(b);
@@ -10,7 +10,7 @@ test("kuota 1: halaman basi tidak bisa merebut kursi yang sudah diambil orang la
   await goToPage(b, "Kelas");
   await expect(card(b, "IF106").getByRole("button", { name: "Ambil" })).toBeEnabled();
 
-  // A (mhs1, sudah lunas) mengambil kursi terakhir lebih dulu.
+  // A (mhs1, already paid) takes the last seat first.
   const a = await newUser(browser);
   await signIn(a.page, "mhs1@ucd.test");
   await goToPage(a.page, "Kelas");
@@ -19,11 +19,11 @@ test("kuota 1: halaman basi tidak bisa merebut kursi yang sudah diambil orang la
   await expect(card(a.page, "IF106")).toContainText("Kuota penuh");
   await a.context.close();
 
-  // B masih memegang halaman lama dan menekan "Ambil": server menolak, tidak ada peserta ke-2.
+  // B still holds the stale page and presses "Ambil": the server refuses, there is no 2nd participant.
   await card(b, "IF106").getByRole("button", { name: "Ambil" }).click();
   await expect(b.getByText("Kuota kelas sudah penuh.")).toBeVisible();
 
-  // Setelah dimuat ulang, B melihat kondisi sebenarnya; kelas lain tetap bisa diambil.
+  // After a reload, B sees the real state; other classes can still be taken.
   await b.reload();
   await expect(card(b, "IF106").getByRole("button", { name: "Penuh" })).toBeDisabled();
   await expect(card(b, "IF106")).toContainText("Kuota penuh");

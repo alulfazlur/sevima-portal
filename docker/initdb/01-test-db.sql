@@ -1,2 +1,2 @@
--- Database terpisah untuk `npm test` (test menjalankan TRUNCATE, jadi tidak boleh memakai DB utama).
+-- Separate database for `npm test` (tests run TRUNCATE, so they must not use the main DB).
 CREATE DATABASE sevima_test;

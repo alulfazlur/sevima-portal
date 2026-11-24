@@ -29,9 +29,9 @@ const ICONS: Record<string, LucideIcon> = {
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean };
 
 /**
- * Dua tampilan dari satu set tautan: tab horizontal di layar lebar (di dalam
- * header) dan bilah bawah di ponsel (area jempol). Bilah bawah harus dirender
- * di luar elemen ber-backdrop-filter agar `fixed` menempel ke viewport.
+ * Two views of one set of links: horizontal tabs on wide screens (inside the
+ * header) and a bottom bar on phones (thumb zone). The bottom bar must be rendered
+ * outside any backdrop-filter element so `fixed` attaches to the viewport.
  */
 export function NavLinks({ items, variant }: { items: NavItem[]; variant: "desktop" | "mobile" }) {
   const pathname = usePathname();

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import type { AccessStatus } from "@/server/enrollment";
 
-/** Alasan terkunci yang SAMA dengan yang ditegakkan server (checkEnrollmentAccess). */
+/** The SAME locked reason that the server enforces (checkEnrollmentAccess). */
 export function LockBanner({ access }: { access: AccessStatus }) {
   if (access.open) return null;
   const isTuitionIssue =

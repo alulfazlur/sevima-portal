@@ -3,7 +3,7 @@ import { Pool } from "pg";
 import { runMigrations } from "../src/db/setup";
 import { E2E_ADMIN_URL, E2E_DB, E2E_SERVER_URL } from "./env";
 
-/** Menyiapkan database e2e yang bersih: buat bila belum ada, migrasi (+RLS), lalu seed ulang. */
+/** Prepares a clean e2e database: create if missing, migrate (+RLS), then re-seed. */
 export default async function globalSetup() {
   const server = new Pool({ connectionString: E2E_SERVER_URL });
   const existing = await server.query("select 1 from pg_database where datname = $1", [E2E_DB]);
