@@ -26,7 +26,10 @@ services:
     ports:
       - "3000:3000"
     environment:
-      DATABASE_URL: postgres://postgres:postgres@db:5432/sevima
+      # Pemilik: migrasi + seed (melewati RLS). Aplikasi berjalan sebagai peran portal_app (tunduk RLS).
+      DATABASE_ADMIN_URL: postgres://postgres:postgres@db:5432/sevima
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?jalankan `npm run setup:env` dulu}
+      DATABASE_URL: postgres://portal_app:${APP_DB_PASSWORD}@db:5432/sevima
       APP_URL: http://localhost:3000
       SESSION_PASSWORD: ${SESSION_PASSWORD:?jalankan `npm run setup:env` dulu}
       HMAC_SECRET_UCD: ${HMAC_SECRET_UCD:?jalankan `npm run setup:env` dulu}
