@@ -33,9 +33,9 @@ UI tidak berisi aturan bisnis; semua aturan ada di `src/server`.
    institusinya sendiri. Nomor tagihan unik **per institusi** (`UNIQUE(institusi_id, nomor)`), boleh sama antar institusi.
 2. **UKT lunas sebelum KRS (aturan C1), ditegakkan di SERVER.** Mahasiswa hanya bisa mengambil kelas bila
    tagihan UKT semester berjalan berstatus `lunas` dan periode KRS sedang terbuka. Aturan ini didefinisikan
-   SATU kali di `cekAkses` (`src/server/krs.ts`) dan dipakai oleh `ambilKelas` (penegakan) dan UI (alasan terkunci).
+   SATU kali di `checkEnrollmentAccess` (`src/server/krs.ts`) dan dipakai oleh `enrollInClass` (penegakan) dan UI (alasan terkunci).
 3. **Kuota tidak boleh terlampaui.** Naik-turunnya `kelas.terisi` hanya lewat UPDATE atomik bersyarat di
-   `ambilKelas`/`batalKelas`, dalam transaksi. `CHECK (terisi <= kuota)` adalah jaring pengaman.
+   `enrollInClass`/`dropClass`, dalam transaksi. `CHECK (terisi <= kuota)` adalah jaring pengaman.
 4. **Webhook.** Signature `X-Signature` = HMAC-SHA256(secret **institusi**, **raw body**), dibandingkan constant-time.
    Idempotensi lewat `webhook_events.event_key`. `lunas` bersifat final; `payment.success` menang atas `expired`.
    Setiap notifikasi dicatat di `webhook_events`.
@@ -62,8 +62,8 @@ UI tidak berisi aturan bisnis; semua aturan ada di `src/server`.
 - Jangan melonggarkan kebijakan RLS (`drizzle/0001_rls.sql`), memberi `portal_app` hak `BYPASSRLS`/superuser, atau menambah fungsi
   `SECURITY DEFINER` baru tanpa alasan tertulis di DECISIONS.md. Perubahan RLS wajib disertai test di `tests/rls.test.ts`.
 - Jangan memindahkan aturan "UKT lunas sebelum KRS" ke UI saja, dan jangan membuat jalur kedua untuk
-  menambah peserta kelas selain `ambilKelas`.
-- Jangan mengubah `kelas.terisi` di luar `ambilKelas`/`batalKelas`.
+  menambah peserta kelas selain `enrollInClass`.
+- Jangan mengubah `kelas.terisi` di luar `enrollInClass`/`dropClass`.
 - Jangan menghitung signature dari JSON yang sudah di-parse ulang; selalu dari raw body.
 - Jangan menulis secret (HMAC, SESSION_PASSWORD, API key) ke repositori, log, atau jawaban. Jangan membaca atau
   mencetak isi `.env`; hanya `.env.example`.

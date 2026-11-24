@@ -22,7 +22,7 @@ tagihan "mencerminkan kondisi pembayaran sebenarnya" dan semua notifikasi dicata
 Opsi 3. Alurnya: verifikasi HMAC dari raw body dengan secret institusi (constant-time) → dalam satu transaksi
 `INSERT ... ON CONFLICT DO NOTHING` ke `webhook_events.event_key` → bila konflik, catat sebagai `duplikat` dan
 balas 200 → bila tidak, kunci tagihan lalu terapkan transisi.
-Aturan transisi (`tentukanTransisi`, fungsi murni yang diuji):
+Aturan transisi (`decideTransition`, fungsi murni yang diuji):
 
 | Status sekarang | `payment.success` | `payment.expired` |
 |---|---|---|
@@ -126,7 +126,7 @@ Urutan pengerjaan dan alasannya:
 1. **Skema + isolasi tenant** (FK komposit, lalu RLS di iterasi berikutnya) lebih dulu, karena semuanya bergantung padanya dan salah di sini mahal.
 2. **Webhook (HMAC, idempotensi, audit)** + test. Ini bagian dengan risiko bisnis tertinggi (uang) dan
    yang paling mungkin ditanyakan saat wawancara.
-3. **KRS: aturan UKT lunas + kuota** + test paralel. Aturan C1 didefinisikan sekali (`cekAkses`) dan dipakai
+3. **KRS: aturan UKT lunas + kuota** + test paralel. Aturan C1 didefinisikan sekali (`checkEnrollmentAccess`) dan dipakai
    UI serta penegakan server, supaya keduanya tidak bisa berbeda.
 4. **UI wajib** (mahasiswa mobile-first, admin keuangan, admin akademik).
 5. **Opsional 2 (API mitra)** sebelum **Opsional 1 (import)**, karena soal menyatakan Opsional 2 tetap dinilai
