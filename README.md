@@ -81,7 +81,7 @@ untuk mencoba kuota penuh.
 | B1 Admin akademik: kelas (kuota, hari, jam) + periode KRS | ✅ |
 | B2 Mahasiswa: daftar kelas + sisa kuota, ambil/batal, KRS + total SKS | ✅ |
 | C1 KRS hanya bila UKT lunas (di server) + alasan terkunci jelas | ✅ |
-| Opsional 1: import mahasiswa CSV/Excel dengan validasi per baris | ✅ |
+| Opsional 1: import mahasiswa CSV dengan validasi per baris | ✅ |
 | Opsional 2: API mitra read-only dengan API key per mitra | ✅ |
 
 ## Mock payment gateway
@@ -151,7 +151,7 @@ Setiap notifikasi, termasuk yang ditolak, dicatat di tabel `webhook_events` bese
 
 ## Import mahasiswa (Opsional 1)
 
-Masuk sebagai operator → **Import mahasiswa**. Format CSV atau XLSX (maks. 500 baris, 1 MB), kolom:
+Masuk sebagai operator → **Import mahasiswa**. Format CSV (maks. 500 baris, 1 MB), kolom:
 
 ```
 nim,nama,email,prodi,angkatan,ukt
@@ -189,7 +189,7 @@ npm test          # Vitest melawan Postgres sungguhan (TEST_DATABASE_URL, harus 
 - **Idempotensi webhook** (`tests/webhook.test.ts`): duplikat, 10 pengiriman paralel, event tak berurutan,
   signature (secret institusi lain, raw body, `sha256=`), event palsu tak bisa memblokir `event_id` sah, audit lengkap.
 - **Isolasi antar-institusi** (`tests/tenant.test.ts`, `tests/apikeys.test.ts`): level service, FK komposit database, API mitra.
-- **Import** (`tests/import.test.ts`): validasi per baris, duplikat, CSV dan XLSX.
+- **Import** (`tests/import.test.ts`): validasi per baris, duplikat, BOM/alias header, batas baris, dan penolakan format selain CSV.
 - **Mock gateway** (`tests/gateway.test.ts`): referensi pembayaran bertanda tangan; referensi palsu atau yang diubah ditolak.
 
 Test aturan inti diuji juga dengan *mutation check*: mematikan aturan lunas, guard kuota, atau idempotensi
@@ -213,6 +213,8 @@ npm run lint
 ## Batasan yang diketahui
 
 Belum ada: rate limiting (login dan API mitra), ganti kata sandi, Row-Level Security, enkripsi kolom secret HMAC,
-test end-to-end browser. Lihat DECISIONS.md untuk alasannya. Paket `exceljs` (dipakai membaca XLSX) membawa
-peringatan `npm audit` tingkat moderate pada dependensi transitif `uuid`; dampaknya terhadap aplikasi ini belum
-dianalisis. Bila itu masalah, impor XLSX dapat dilepas dan cukup CSV.
+test end-to-end browser. Lihat DECISIONS.md untuk alasannya.
+
+`npm audit` masih melaporkan temuan tingkat moderate, seluruhnya pada tooling: CLI `shadcn` (hanya
+`shadcn/tailwind.css` yang dipakai saat build; `minimatch` lewat `ts-morph`) dan `esbuild` lama di dalam
+`drizzle-kit` (devDependency). Tidak ada yang dimuat oleh kode aplikasi saat berjalan.

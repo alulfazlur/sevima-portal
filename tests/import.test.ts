@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import bcrypt from "bcryptjs";
 import { eq, sql } from "drizzle-orm";
-import ExcelJS from "exceljs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
 import { mahasiswa, tagihan, users } from "@/db/schema";
@@ -163,19 +162,14 @@ describe("bacaFile", () => {
     expect(rows[0].data).toMatchObject({ nim: "S1", nama_lengkap: "Ani", program_studi: "IF", jumlah_ukt: "100000" });
   });
 
-  it("membaca file Excel (.xlsx)", async () => {
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet("Mahasiswa");
-    ws.addRow(["nim", "nama", "email", "prodi", "angkatan", "ukt"]);
-    ws.addRow(["X001", "Wati Susanti", "wati@contoh.test", "Informatika", 2026, 4500000]);
-    const buf = Buffer.from(await wb.xlsx.writeBuffer());
-
-    const { operator } = await setup();
-    const hasil = await importMahasiswa(operator, await bacaFile("m.xlsx", buf));
-    expect(hasil.berhasil).toBe(1);
+  it("menolak file Excel (.xlsx): hanya CSV yang didukung", async () => {
+    await expect(bacaFile("m.xlsx", Buffer.from("PK"))).rejects.toMatchObject({
+      code: "format_tidak_didukung",
+      status: 415,
+    });
   });
 
-  it("menolak format selain csv/xlsx, file kosong, dan terlalu banyak baris", async () => {
+  it("menolak format selain csv, file kosong, dan terlalu banyak baris", async () => {
     await expect(bacaFile("m.pdf", Buffer.from("x"))).rejects.toMatchObject({ code: "format_tidak_didukung" });
     await expect(bacaFile("m.csv", Buffer.from("nim,nama\n"))).rejects.toMatchObject({ code: "file_kosong" });
     const banyak = Array.from({ length: 501 }, (_, i) => `S${i},A,a${i}@b.co,IF,2026,100000`).join("\n");

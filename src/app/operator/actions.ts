@@ -15,7 +15,7 @@ export async function importAction(formData: FormData): Promise<ActionResult<Imp
   const r = await safe<ImportHasil>(async () => {
     const file = formData.get("file");
     if (!(file instanceof File) || file.size === 0) {
-      throw new AppError("file_kosong", "Pilih file CSV atau Excel terlebih dahulu.", 422);
+      throw new AppError("file_kosong", "Pilih file CSV terlebih dahulu.", 422);
     }
     if (file.size > MAKS_BYTE) throw new AppError("file_besar", "Ukuran file maksimal 1 MB.", 413);
 

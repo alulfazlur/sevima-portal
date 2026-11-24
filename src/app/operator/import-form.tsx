@@ -50,7 +50,7 @@ export function ImportForm() {
           className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed bg-card px-6 py-12 text-center transition-colors hover:border-primary/60 focus-within:border-primary"
         >
           <FileSpreadsheet className="size-8 text-muted-foreground" aria-hidden />
-          <span className="font-display text-xl">{nama ?? "Pilih file CSV atau Excel"}</span>
+          <span className="font-display text-xl">{nama ?? "Pilih file CSV"}</span>
           <span className="text-sm text-muted-foreground">
             Kolom: nim, nama, email, prodi, angkatan, ukt · maksimal 500 baris, 1 MB
           </span>
@@ -59,7 +59,7 @@ export function ImportForm() {
             id="file"
             name="file"
             type="file"
-            accept=".csv,.xlsx"
+            accept=".csv"
             className="sr-only"
             onChange={(e) => setNama(e.target.files?.[0]?.name ?? null)}
           />
