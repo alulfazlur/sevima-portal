@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { and, eq, inArray } from "drizzle-orm";
-import ExcelJS from "exceljs";
 import Papa from "papaparse";
 import { z } from "zod";
 import { db } from "@/db/client";
@@ -45,38 +44,18 @@ const normHeader = (h: string) => h.replace(/^﻿/, "").trim().toLowerCase().rep
 
 export type BarisMentah = { baris: number; data: Record<string, string> };
 
-/** Membaca CSV atau XLSX menjadi baris mentah. `baris` = nomor baris di file (header = 1). */
+/** Membaca CSV menjadi baris mentah. `baris` = nomor baris di file (header = 1). */
 export async function bacaFile(nama: string, isi: Buffer): Promise<BarisMentah[]> {
-  const lower = nama.toLowerCase();
-  let rows: BarisMentah[];
-
-  if (lower.endsWith(".csv")) {
-    const parsed = Papa.parse<Record<string, string>>(isi.toString("utf8"), {
-      header: true,
-      skipEmptyLines: "greedy",
-      transformHeader: normHeader,
-    });
-    rows = parsed.data.map((data, i) => ({ baris: i + 2, data }));
-  } else if (lower.endsWith(".xlsx")) {
-    const wb = new ExcelJS.Workbook();
-    // Buffer Node -> ArrayBuffer murni agar cocok dengan tipe exceljs.
-    await wb.xlsx.load(isi.buffer.slice(isi.byteOffset, isi.byteOffset + isi.byteLength) as ArrayBuffer);
-    const ws = wb.worksheets[0];
-    if (!ws) throw new AppError("file_kosong", "File Excel tidak memiliki sheet.", 422);
-    const headers: string[] = [];
-    ws.getRow(1).eachCell((cell, col) => (headers[col] = normHeader(cell.text)));
-    rows = [];
-    ws.eachRow((row, n) => {
-      if (n === 1) return;
-      const data: Record<string, string> = {};
-      headers.forEach((h, col) => {
-        if (h) data[h] = row.getCell(col).text.trim();
-      });
-      if (Object.values(data).some((v) => v !== "")) rows.push({ baris: n, data });
-    });
-  } else {
-    throw new AppError("format_tidak_didukung", "Format file harus .csv atau .xlsx.", 415);
+  if (!nama.toLowerCase().endsWith(".csv")) {
+    throw new AppError("format_tidak_didukung", "Format file harus .csv.", 415);
   }
+
+  const parsed = Papa.parse<Record<string, string>>(isi.toString("utf8"), {
+    header: true,
+    skipEmptyLines: "greedy",
+    transformHeader: normHeader,
+  });
+  const rows: BarisMentah[] = parsed.data.map((data, i) => ({ baris: i + 2, data }));
 
   if (rows.length === 0) throw new AppError("file_kosong", "File tidak berisi data.", 422);
   if (rows.length > IMPORT_MAKS_BARIS) {
