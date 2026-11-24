@@ -1,26 +1,214 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
+
+/*
+  Arah desain: "warm editorial" — kertas hangat + tinta, satu aksen
+  ultramarine. Angka (nominal UKT, SKS) memakai serif display agar terasa
+  seperti dokumen resmi; antarmuka memakai sans yang netral. Warna status
+  murni semantik (lunas / belum bayar / kedaluwarsa).
+*/
 
 @theme inline {
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-heading: var(--font-display);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+
+  --color-lunas: var(--lunas);
+  --color-lunas-bg: var(--lunas-bg);
+  --color-belum: var(--belum);
+  --color-belum-bg: var(--belum-bg);
+  --color-expired: var(--expired);
+  --color-expired-bg: var(--expired-bg);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --radius: 0.5rem;
+
+  /* Kertas dan tinta (tidak pernah hitam/putih murni) */
+  --background: oklch(0.972 0.009 85);
+  --foreground: oklch(0.22 0.02 70);
+  --card: oklch(0.99 0.005 85);
+  --card-foreground: oklch(0.22 0.02 70);
+  --popover: oklch(0.99 0.005 85);
+  --popover-foreground: oklch(0.22 0.02 70);
+
+  /* Aksen tunggal: ultramarine */
+  --primary: oklch(0.42 0.17 265);
+  --primary-foreground: oklch(0.98 0.006 85);
+  --secondary: oklch(0.945 0.012 85);
+  --secondary-foreground: oklch(0.28 0.02 70);
+  --muted: oklch(0.945 0.012 85);
+  --muted-foreground: oklch(0.46 0.02 70);
+  --accent: oklch(0.935 0.025 265);
+  --accent-foreground: oklch(0.34 0.15 265);
+
+  --destructive: oklch(0.52 0.19 28);
+  --border: oklch(0.22 0.02 70 / 0.13);
+  --input: oklch(0.22 0.02 70 / 0.2);
+  --ring: oklch(0.42 0.17 265 / 0.55);
+
+  /* Status pembayaran (teks gelap di atas latar terang: kontras >= 4.5) */
+  --lunas: oklch(0.42 0.11 155);
+  --lunas-bg: oklch(0.94 0.045 155);
+  --belum: oklch(0.45 0.1 65);
+  --belum-bg: oklch(0.945 0.06 85);
+  --expired: oklch(0.45 0.16 28);
+  --expired-bg: oklch(0.945 0.035 28);
+
+  --sidebar: oklch(0.955 0.011 85);
+  --sidebar-foreground: oklch(0.22 0.02 70);
+  --sidebar-primary: oklch(0.42 0.17 265);
+  --sidebar-primary-foreground: oklch(0.98 0.006 85);
+  --sidebar-accent: oklch(0.925 0.02 265);
+  --sidebar-accent-foreground: oklch(0.34 0.15 265);
+  --sidebar-border: oklch(0.22 0.02 70 / 0.13);
+  --sidebar-ring: oklch(0.42 0.17 265 / 0.55);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01", "cv11";
+    letter-spacing: -0.005em;
+  }
+  html {
+    @apply font-sans;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    letter-spacing: -0.02em;
+    font-optical-sizing: auto;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer utilities {
+  /* Label kecil huruf kapital: tracking positif */
+  .eyebrow {
+    @apply text-[0.7rem] font-medium uppercase text-muted-foreground;
+    letter-spacing: 0.1em;
+  }
+
+  /* Nominal besar bergaya dokumen */
+  .figure {
+    @apply font-display tabular-nums;
+    font-variation-settings: "opsz" 144;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+  }
+
+  /*
+    Kartu tagihan bergaya tiket: dua bagian (atas/bawah) yang masing-masing
+    memotong sudut pertemuan dengan mask, sehingga perforasi selalu tepat di
+    sambungan berapa pun tinggi isinya. Bayangan dipasang di pembungkus.
+  */
+  .ticket {
+    filter: drop-shadow(0 1px 0 oklch(0.22 0.02 70 / 0.14))
+      drop-shadow(0 14px 20px oklch(0.22 0.02 70 / 0.07));
+  }
+  .ticket-top {
+    --n: 0.75rem;
+    -webkit-mask:
+      radial-gradient(circle var(--n) at 0 100%, #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--n) at 100% 100%, #0000 98%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--n) at 0 100%, #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--n) at 100% 100%, #0000 98%, #000) right / 51% 100% no-repeat;
+  }
+  .ticket-bottom {
+    --n: 0.75rem;
+    -webkit-mask:
+      radial-gradient(circle var(--n) at 0 0, #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--n) at 100% 0, #0000 98%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--n) at 0 0, #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--n) at 100% 0, #0000 98%, #000) right / 51% 100% no-repeat;
+  }
+
+  /* Muncul bertahap: hanya transform + opacity */
+  .rise {
+    animation: rise 0.6s var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes settle {
+  0% {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
