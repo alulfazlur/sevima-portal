@@ -285,7 +285,7 @@ export const apiKeys = pgTable(
       .notNull()
       .references(() => institusi.id),
     namaMitra: text("nama_mitra").notNull(),
-    /** 8 karakter pertama key, untuk dikenali di UI. Bukan rahasia. */
+    /** 11 karakter pertama key (`mk_` + 8 karakter), untuk dikenali di UI. Bukan rahasia. */
     prefix: text("prefix").notNull(),
     /** SHA-256 dari key lengkap. Key asli tidak pernah disimpan. */
     keyHash: text("key_hash").notNull().unique(),
