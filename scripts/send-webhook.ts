@@ -11,7 +11,7 @@
  *   --event-id    event_id tetap; kirim dua kali untuk menguji idempotensi
  *   --bad-signature  kirim dengan signature salah (harus ditolak 401)
  */
-import { kirimWebhookMock, type MockEvent } from "../src/server/gateway";
+import { sendMockWebhook, type MockEvent } from "../src/server/gateway";
 import { signPayload } from "../src/server/webhook";
 
 const args = process.argv.slice(2);
@@ -47,7 +47,7 @@ async function main() {
   }
 
   const jumlah = get("jumlah");
-  const r = await kirimWebhookMock({
+  const r = await sendMockWebhook({
     institusiKode: institusiKode!,
     nomorTagihan: nomorTagihan!,
     event,
