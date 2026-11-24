@@ -19,12 +19,12 @@ export const getCurrentUser = cache(async () => {
   if (!u) return null;
   return {
     id: u.id,
-    institusiId: u.institusi_id,
-    nama: u.nama,
+    institutionId: u.institution_id,
+    name: u.name,
     email: u.email,
     role: u.role,
-    institusiNama: u.institusi_nama,
-    institusiKode: u.institusi_kode,
+    institutionName: u.institution_name,
+    institutionCode: u.institution_code,
   };
 });
 
@@ -32,6 +32,6 @@ export async function requireUser(...roles: Role[]) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (roles.length > 0 && !roles.includes(user.role)) redirect(HOME_BY_ROLE[user.role]);
-  const ctx: Ctx = { institusiId: user.institusiId, userId: user.id, role: user.role };
+  const ctx: Ctx = { institutionId: user.institutionId, userId: user.id, role: user.role };
   return { user, ctx };
 }

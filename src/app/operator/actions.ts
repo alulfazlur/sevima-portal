@@ -6,36 +6,36 @@ import { requireUser } from "@/lib/auth";
 import { safe, type ActionResult } from "@/lib/action";
 import { AppError } from "@/server/core";
 import { createApiKey, revokeApiKey } from "@/server/apikeys";
-import { readCsvFile, importStudents, type ImportHasil } from "@/server/import";
+import { readCsvFile, importStudents, type ImportResult } from "@/server/import";
 
-const MAKS_BYTE = 1_000_000;
+const MAX_BYTES = 1_000_000;
 
-export async function importAction(formData: FormData): Promise<ActionResult<ImportHasil>> {
+export async function importAction(formData: FormData): Promise<ActionResult<ImportResult>> {
   const { ctx } = await requireUser("operator");
-  const r = await safe<ImportHasil>(async () => {
+  const r = await safe<ImportResult>(async () => {
     const file = formData.get("file");
     if (!(file instanceof File) || file.size === 0) {
-      throw new AppError("file_kosong", "Pilih file CSV terlebih dahulu.", 422);
+      throw new AppError("empty_file", "Pilih file CSV terlebih dahulu.", 422);
     }
-    if (file.size > MAKS_BYTE) throw new AppError("file_besar", "Ukuran file maksimal 1 MB.", 413);
+    if (file.size > MAX_BYTES) throw new AppError("file_too_large", "Ukuran file maksimal 1 MB.", 413);
 
     const rows = await readCsvFile(file.name, Buffer.from(await file.arrayBuffer()));
-    const hasil = await importStudents(ctx, rows);
+    const result = await importStudents(ctx, rows);
     return {
-      data: hasil,
-      message: `${hasil.berhasil} dari ${hasil.total} baris berhasil diimpor.`,
+      data: result,
+      message: `${result.succeeded} dari ${result.total} baris berhasil diimpor.`,
     };
   });
-  revalidatePath("/keuangan");
+  revalidatePath("/finance");
   return r;
 }
 
 export async function createApiKeyAction(
-  nama: string,
+  name: string,
 ): Promise<ActionResult<{ key: string; prefix: string }>> {
   const { ctx } = await requireUser("operator");
   const r = await safe<{ key: string; prefix: string }>(async () => {
-    const { key, prefix } = await createApiKey(ctx, nama);
+    const { key, prefix } = await createApiKey(ctx, name);
     return { data: { key, prefix }, message: "API key dibuat." };
   });
   revalidatePath("/operator/api-keys");

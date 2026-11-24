@@ -1,15 +1,15 @@
 import type { Role } from "@/server/core";
 
 export const HOME_BY_ROLE: Record<Role, string> = {
-  mahasiswa: "/mahasiswa",
-  admin_keuangan: "/keuangan",
-  admin_akademik: "/akademik",
+  student: "/student",
+  finance_admin: "/finance",
+  academic_admin: "/academic",
   operator: "/operator",
 };
 
 export const ROLE_LABEL: Record<Role, string> = {
-  mahasiswa: "Mahasiswa",
-  admin_keuangan: "Admin Keuangan",
-  admin_akademik: "Admin Akademik",
+  student: "Mahasiswa",
+  finance_admin: "Admin Keuangan",
+  academic_admin: "Admin Akademik",
   operator: "Operator Kampus",
 };

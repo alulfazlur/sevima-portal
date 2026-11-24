@@ -157,7 +157,7 @@ Masuk sebagai operator → **Import mahasiswa**. Format CSV (maks. 500 baris, 1 
 nim,nama,email,prodi,angkatan,ukt
 ```
 
-Contoh: [`public/samples/import-mahasiswa.csv`](public/samples/import-mahasiswa.csv) (5 baris valid + 6 baris bermasalah:
+Contoh: [`public/samples/import-students.csv`](public/samples/import-students.csv) (5 baris valid + 6 baris bermasalah:
 duplikat dalam file, email salah, nama kosong, angkatan tak masuk akal, UKT bukan angka, NIM sudah ada).
 Validasi **per baris**: baris valid masuk (satu transaksi), baris bermasalah dilaporkan dengan nomor baris dan alasan.
 Setiap mahasiswa yang masuk langsung mendapat akun dan tagihan UKT semester berjalan. Kata sandi sementara acak

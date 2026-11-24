@@ -1,16 +1,16 @@
 export type Role =
-  | "mahasiswa"
-  | "admin_keuangan"
-  | "admin_akademik"
+  | "student"
+  | "finance_admin"
+  | "academic_admin"
   | "operator";
 
 /**
- * Konteks pengguna yang sudah terautentikasi. SEMUA service menerima Ctx dan
- * WAJIB memfilter query dengan ctx.institusiId. Jangan pernah mengambil
- * institusiId dari input pengguna (body, query, form).
+  * Context of an authenticated user. ALL services receive Ctx and
+  * MUST filter queries by ctx.institutionId. Never take
+  * institutionId from user input (body, query, form).
  */
 export type Ctx = {
-  institusiId: string;
+  institutionId: string;
   userId: string;
   role: Role;
 };

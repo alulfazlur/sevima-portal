@@ -2,68 +2,68 @@ import bcrypt from "bcryptjs";
 import { eq, sql } from "drizzle-orm";
 import { dbAdmin as db, adminPool as pool } from "./admin";
 import {
-  institusi,
-  kelas,
-  mahasiswa,
-  periodeKrs,
-  semester,
-  tagihan,
+  institutions,
+  classes,
+  students,
+  enrollmentPeriods,
+  semesters,
+  invoices,
   users,
 } from "./schema";
 
 const DEMO_PASSWORD = "demo12345";
-const HARI = 86_400_000;
+const WEEKDAYS = 86_400_000;
 
-type Hari = "senin" | "selasa" | "rabu" | "kamis" | "jumat" | "sabtu";
+type Weekday = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday";
 
-type Kampus = {
-  kode: string;
-  nama: string;
+type Campus = {
+  code: string;
+  name: string;
   domain: string;
-  prodi: [string, string];
-  mahasiswa: { nim: string; nama: string; status: "lunas" | "belum_bayar" | "kedaluwarsa" }[];
-  kelas: { kode: string; nama: string; sks: number; kuota: number; hari: Hari; mulai: string; selesai: string }[];
+  studyProgram: [string, string];
+  student: { studentNumber: string; name: string; status: "paid" | "unpaid" | "expired" }[];
+  classes: { code: string; name: string; credits: number; quota: number; weekday: Weekday; startsAt: string; endsAt: string }[];
 };
 
-const KAMPUS: Kampus[] = [
+const CAMPUSES: Campus[] = [
   {
-    kode: "UCD",
-    nama: "Universitas Cendekia Nusantara",
+    code: "UCD",
+    name: "Universitas Cendekia Nusantara",
     domain: "ucd.test",
-    prodi: ["Informatika", "Sistem Informasi"],
-    mahasiswa: [
-      { nim: "2026001", nama: "Aulia Rahma", status: "lunas" },
-      { nim: "2026002", nama: "Budi Santoso", status: "belum_bayar" },
-      { nim: "2026003", nama: "Citra Dewi", status: "kedaluwarsa" },
-      { nim: "2026004", nama: "Dimas Prakoso", status: "belum_bayar" },
+    studyProgram: ["Informatika", "Sistem Informasi"],
+    student: [
+      { studentNumber: "2026001", name: "Aulia Rahma", status: "paid" },
+      { studentNumber: "2026002", name: "Budi Santoso", status: "unpaid" },
+      { studentNumber: "2026003", name: "Citra Dewi", status: "expired" },
+      { studentNumber: "2026004", name: "Dimas Prakoso", status: "unpaid" },
     ],
-    kelas: [
-      { kode: "IF101", nama: "Algoritma dan Pemrograman", sks: 3, kuota: 40, hari: "senin", mulai: "08:00", selesai: "10:30" },
-      { kode: "IF102", nama: "Basis Data", sks: 3, kuota: 35, hari: "selasa", mulai: "10:00", selesai: "12:30" },
-      { kode: "IF103", nama: "Jaringan Komputer", sks: 3, kuota: 30, hari: "rabu", mulai: "13:00", selesai: "15:30" },
-      { kode: "IF104", nama: "Kalkulus II", sks: 4, kuota: 25, hari: "kamis", mulai: "08:00", selesai: "11:00" },
-      { kode: "IF105", nama: "Etika Profesi", sks: 2, kuota: 2, hari: "jumat", mulai: "09:00", selesai: "10:40" },
-      { kode: "IF106", nama: "Praktikum Basis Data", sks: 1, kuota: 1, hari: "jumat", mulai: "13:00", selesai: "15:00" },
+    classes: [
+      { code: "IF101", name: "Algoritma dan Pemrograman", credits: 3, quota: 40, weekday: "monday", startsAt: "08:00", endsAt: "10:30" },
+      { code: "IF102", name: "Basis Data", credits: 3, quota: 35, weekday: "tuesday", startsAt: "10:00", endsAt: "12:30" },
+      { code: "IF103", name: "Jaringan Komputer", credits: 3, quota: 30, weekday: "wednesday", startsAt: "13:00", endsAt: "15:30" },
+      { code: "IF104", name: "Kalkulus II", credits: 4, quota: 25, weekday: "thursday", startsAt: "08:00", endsAt: "11:00" },
+      { code: "IF105", name: "Etika Profesi", credits: 2, quota: 2, weekday: "friday", startsAt: "09:00", endsAt: "10:40" },
+      { code: "IF106", name: "Praktikum Basis Data", credits: 1, quota: 1, weekday: "friday", startsAt: "13:00", endsAt: "15:00" },
     ],
   },
   {
-    kode: "ITBH",
-    nama: "Institut Teknologi Bahari",
+    code: "ITBH",
+    name: "Institut Teknologi Bahari",
     domain: "itbh.test",
-    prodi: ["Teknik Kelautan", "Teknik Perkapalan"],
-    mahasiswa: [
-      { nim: "2026001", nama: "Eka Nugraha", status: "lunas" },
-      { nim: "2026002", nama: "Fitri Handayani", status: "belum_bayar" },
-      { nim: "2026003", nama: "Gilang Mahendra", status: "kedaluwarsa" },
-      { nim: "2026004", nama: "Hana Wijaya", status: "belum_bayar" },
+    studyProgram: ["Teknik Kelautan", "Teknik Perkapalan"],
+    student: [
+      { studentNumber: "2026001", name: "Eka Nugraha", status: "paid" },
+      { studentNumber: "2026002", name: "Fitri Handayani", status: "unpaid" },
+      { studentNumber: "2026003", name: "Gilang Mahendra", status: "expired" },
+      { studentNumber: "2026004", name: "Hana Wijaya", status: "unpaid" },
     ],
-    kelas: [
-      { kode: "TK101", nama: "Hidrodinamika Dasar", sks: 3, kuota: 40, hari: "senin", mulai: "08:00", selesai: "10:30" },
-      { kode: "TK102", nama: "Struktur Kapal", sks: 3, kuota: 30, hari: "selasa", mulai: "10:00", selesai: "12:30" },
-      { kode: "TK103", nama: "Oseanografi Fisik", sks: 3, kuota: 30, hari: "rabu", mulai: "13:00", selesai: "15:30" },
-      { kode: "TK104", nama: "Matematika Teknik", sks: 4, kuota: 25, hari: "kamis", mulai: "08:00", selesai: "11:00" },
-      { kode: "TK105", nama: "K3 Maritim", sks: 2, kuota: 2, hari: "jumat", mulai: "09:00", selesai: "10:40" },
-      { kode: "TK106", nama: "Praktikum Hidrodinamika", sks: 1, kuota: 1, hari: "jumat", mulai: "13:00", selesai: "15:00" },
+    classes: [
+      { code: "TK101", name: "Hidrodinamika Dasar", credits: 3, quota: 40, weekday: "monday", startsAt: "08:00", endsAt: "10:30" },
+      { code: "TK102", name: "Struktur Kapal", credits: 3, quota: 30, weekday: "tuesday", startsAt: "10:00", endsAt: "12:30" },
+      { code: "TK103", name: "Oseanografi Fisik", credits: 3, quota: 30, weekday: "wednesday", startsAt: "13:00", endsAt: "15:30" },
+      { code: "TK104", name: "Matematika Teknik", credits: 4, quota: 25, weekday: "thursday", startsAt: "08:00", endsAt: "11:00" },
+      { code: "TK105", name: "K3 Maritim", credits: 2, quota: 2, weekday: "friday", startsAt: "09:00", endsAt: "10:40" },
+      { code: "TK106", name: "Praktikum Hidrodinamika", credits: 1, quota: 1, weekday: "friday", startsAt: "13:00", endsAt: "15:00" },
     ],
   },
 ];
@@ -71,8 +71,8 @@ const KAMPUS: Kampus[] = [
 async function main() {
   if (process.argv.includes("--reset")) {
     await db.execute(sql`
-      TRUNCATE webhook_events, krs_item, api_keys, tagihan, kelas, periode_krs,
-               mahasiswa, semester, users, institusi RESTART IDENTITY CASCADE
+      TRUNCATE webhook_events, enrollment_items, api_keys, invoices, classes, enrollment_periods,
+               students, semesters, users, institutions RESTART IDENTITY CASCADE
     `);
     console.log("Database dikosongkan (--reset).");
   }
@@ -80,106 +80,106 @@ async function main() {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
   const now = Date.now();
 
-  for (const k of KAMPUS) {
-    const secret = process.env[`HMAC_SECRET_${k.kode}`];
+  for (const k of CAMPUSES) {
+    const secret = process.env[`HMAC_SECRET_${k.code}`];
     if (!secret) {
-      throw new Error(`HMAC_SECRET_${k.kode} belum diatur. Jalankan \`npm run setup:env\` atau isi .env.`);
+      throw new Error(`HMAC_SECRET_${k.code} belum diatur. Jalankan \`npm run setup:env\` atau isi .env.`);
     }
 
     // Secret selalu disinkronkan dari env, sehingga secret asli dari email
     // cukup ditaruh di .env lalu `npm run db:seed` dijalankan ulang.
     const [inst] = await db
-      .insert(institusi)
-      .values({ kode: k.kode, nama: k.nama, hmacSecret: secret })
-      .onConflictDoUpdate({ target: institusi.kode, set: { hmacSecret: secret } })
+      .insert(institutions)
+      .values({ code: k.code, name: k.name, hmacSecret: secret })
+      .onConflictDoUpdate({ target: institutions.code, set: { hmacSecret: secret } })
       .returning();
 
-    const [sudahAda] = await db
-      .select({ id: semester.id })
-      .from(semester)
-      .where(eq(semester.institusiId, inst.id))
+    const [alreadySeeded] = await db
+      .select({ id: semesters.id })
+      .from(semesters)
+      .where(eq(semesters.institutionId, inst.id))
       .limit(1);
-    if (sudahAda) {
-      console.log(`${k.kode}: data sudah ada, hanya secret HMAC yang disinkronkan.`);
+    if (alreadySeeded) {
+      console.log(`${k.code}: data sudah ada, hanya secret HMAC yang disinkronkan.`);
       continue;
     }
 
     await db
-      .insert(semester)
-      .values({ institusiId: inst.id, kode: "2025-GENAP", nama: "Genap 2025/2026", isBerjalan: false });
+      .insert(semesters)
+      .values({ institutionId: inst.id, code: "2025-GENAP", name: "Genap 2025/2026", isCurrent: false });
     const [sem] = await db
-      .insert(semester)
-      .values({ institusiId: inst.id, kode: "2026-GANJIL", nama: "Ganjil 2026/2027", isBerjalan: true })
+      .insert(semesters)
+      .values({ institutionId: inst.id, code: "2026-GANJIL", name: "Ganjil 2026/2027", isCurrent: true })
       .returning();
 
-    await db.insert(periodeKrs).values({
-      institusiId: inst.id,
+    await db.insert(enrollmentPeriods).values({
+      institutionId: inst.id,
       semesterId: sem.id,
-      mulai: new Date(now - 2 * HARI),
-      selesai: new Date(now + 30 * HARI),
+      startsAt: new Date(now - 2 * WEEKDAYS),
+      endsAt: new Date(now + 30 * WEEKDAYS),
     });
 
     const staff = [
-      { role: "admin_keuangan", prefix: "keuangan", nama: "Admin Keuangan" },
-      { role: "admin_akademik", prefix: "akademik", nama: "Admin Akademik" },
-      { role: "operator", prefix: "operator", nama: "Operator Kampus" },
+      { role: "finance_admin", prefix: "keuangan", name: "Admin Keuangan" },
+      { role: "academic_admin", prefix: "akademik", name: "Admin Akademik" },
+      { role: "operator", prefix: "operator", name: "Operator Kampus" },
     ] as const;
     await db.insert(users).values(
       staff.map((s) => ({
-        institusiId: inst.id,
+        institutionId: inst.id,
         role: s.role,
         email: `${s.prefix}@${k.domain}`,
-        nama: `${s.nama} ${k.kode}`,
+        name: `${s.name} ${k.code}`,
         passwordHash,
       })),
     );
 
-    for (const [i, m] of k.mahasiswa.entries()) {
+    for (const [i, m] of k.student.entries()) {
       const email = `mhs${i + 1}@${k.domain}`;
       const [u] = await db
         .insert(users)
-        .values({ institusiId: inst.id, role: "mahasiswa", email, nama: m.nama, passwordHash })
+        .values({ institutionId: inst.id, role: "student", email, name: m.name, passwordHash })
         .returning();
-      const [mhs] = await db
-        .insert(mahasiswa)
+      const [studentRow] = await db
+        .insert(students)
         .values({
-          institusiId: inst.id,
+          institutionId: inst.id,
           userId: u.id,
-          nim: m.nim,
-          nama: m.nama,
+          studentNumber: m.studentNumber,
+          name: m.name,
           email,
-          prodi: k.prodi[i % 2],
-          angkatan: 2026,
+          studyProgram: k.studyProgram[i % 2],
+          cohortYear: 2026,
         })
         .returning();
-      await db.insert(tagihan).values({
-        institusiId: inst.id,
-        mahasiswaId: mhs.id,
+      await db.insert(invoices).values({
+        institutionId: inst.id,
+        studentId: studentRow.id,
         semesterId: sem.id,
         // Nomor SAMA di dua institusi: unik hanya di dalam institusi.
-        nomor: `UKT-2026-${String(i + 1).padStart(4, "0")}`,
-        jumlah: 4_500_000 + i * 500_000,
+        number: `UKT-2026-${String(i + 1).padStart(4, "0")}`,
+        amount: 4_500_000 + i * 500_000,
         status: m.status,
-        jatuhTempo: new Date(now + 14 * HARI),
-        dibayarPada: m.status === "lunas" ? new Date(now - HARI) : null,
+        dueAt: new Date(now + 14 * WEEKDAYS),
+        paidAt: m.status === "paid" ? new Date(now - WEEKDAYS) : null,
       });
     }
 
-    await db.insert(kelas).values(
-      k.kelas.map((c) => ({
-        institusiId: inst.id,
+    await db.insert(classes).values(
+      k.classes.map((c) => ({
+        institutionId: inst.id,
         semesterId: sem.id,
-        kode: c.kode,
-        mataKuliah: c.nama,
-        sks: c.sks,
-        kuota: c.kuota,
-        hari: c.hari,
-        jamMulai: c.mulai,
-        jamSelesai: c.selesai,
+        code: c.code,
+        courseName: c.name,
+        credits: c.credits,
+        quota: c.quota,
+        weekday: c.weekday,
+        startTime: c.startsAt,
+        endTime: c.endsAt,
       })),
     );
 
-    console.log(`${k.kode}: seed selesai (${k.mahasiswa.length} mahasiswa, ${k.kelas.length} kelas).`);
+    console.log(`${k.code}: seed selesai (${k.student.length} mahasiswa, ${k.classes.length} kelas).`);
   }
 
   await pool.end();

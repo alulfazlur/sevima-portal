@@ -4,24 +4,24 @@ import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { simulatePayment, type SimulasiHasil } from "./actions";
+import { simulatePayment, type SimulationResult } from "./actions";
 
 export function Simulator({ reference }: { reference: string }) {
-  const [hasil, setHasil] = useState<SimulasiHasil | null>(null);
-  const [idTetap, setIdTetap] = useState(false);
+  const [result, setResult] = useState<SimulationResult | null>(null);
+  const [fixedId, setFixedId] = useState(false);
   const [pending, start] = useTransition();
 
-  const kirim = (event: "payment.success" | "payment.expired") =>
-    start(async () => setHasil(await simulatePayment(reference, event, idTetap)));
+  const send = (event: "payment.success" | "payment.expired") =>
+    start(async () => setResult(await simulatePayment(reference, event, fixedId)));
 
   return (
     <div className="space-y-5">
       <div className="grid gap-3">
-        <Button className="h-12" disabled={pending} onClick={() => kirim("payment.success")}>
+        <Button className="h-12" disabled={pending} onClick={() => send("payment.success")}>
           {pending && <Loader2 className="animate-spin" aria-hidden />}
           Bayar (payment.success)
         </Button>
-        <Button variant="outline" className="h-12" disabled={pending} onClick={() => kirim("payment.expired")}>
+        <Button variant="outline" className="h-12" disabled={pending} onClick={() => send("payment.expired")}>
           Kedaluwarsakan (payment.expired)
         </Button>
       </div>
@@ -29,8 +29,8 @@ export function Simulator({ reference }: { reference: string }) {
       <label className="flex items-start gap-3 text-sm">
         <input
           type="checkbox"
-          checked={idTetap}
-          onChange={(e) => setIdTetap(e.target.checked)}
+          checked={fixedId}
+          onChange={(e) => setFixedId(e.target.checked)}
           className="mt-0.5 size-4 accent-[var(--primary)]"
         />
         <span>
@@ -41,27 +41,27 @@ export function Simulator({ reference }: { reference: string }) {
         </span>
       </label>
 
-      {hasil && (
+      {result && (
         <div role="status" className="space-y-3 rounded-lg border bg-card p-4 text-sm">
-          {hasil.ok ? (
+          {result.ok ? (
             <>
               <p>
                 Respons webhook aplikasi:{" "}
-                <span className="font-mono font-medium">HTTP {hasil.httpStatus}</span>
+                <span className="font-mono font-medium">HTTP {result.httpStatus}</span>
               </p>
-              <pre className="overflow-x-auto rounded bg-muted p-3 font-mono text-xs">{hasil.response}</pre>
+              <pre className="overflow-x-auto rounded bg-muted p-3 font-mono text-xs">{result.response}</pre>
               <details>
                 <summary className="cursor-pointer text-muted-foreground">Payload yang dikirim</summary>
-                <pre className="mt-2 overflow-x-auto rounded bg-muted p-3 font-mono text-xs">{hasil.dikirim}</pre>
+                <pre className="mt-2 overflow-x-auto rounded bg-muted p-3 font-mono text-xs">{result.sent}</pre>
               </details>
             </>
           ) : (
-            <p className="text-destructive">{hasil.error}</p>
+            <p className="text-destructive">{result.error}</p>
           )}
         </div>
       )}
 
-      <Link href="/mahasiswa" className={buttonVariants({ variant: "ghost", className: "w-full" })}>
+      <Link href="/student" className={buttonVariants({ variant: "ghost", className: "w-full" })}>
         Kembali ke portal
       </Link>
     </div>

@@ -7,13 +7,13 @@ import { signPayload } from "./webhook";
  */
 export interface PaymentGateway {
   createCharge(input: {
-    institusiKode: string;
-    nomorTagihan: string;
-    jumlah: number;
+    institutionCode: string;
+    invoiceNumber: string;
+    amount: number;
   }): Promise<{ reference: string; paymentUrl: string }>;
 }
 
-type MockCharge = { institusi: string; nomor: string; jumlah: number };
+type MockCharge = { institution: string; number: string; amount: number };
 
 /**
  * Referensi ditandatangani (HMAC) dengan kunci yang diturunkan dari
@@ -23,10 +23,10 @@ type MockCharge = { institusi: string; nomor: string; jumlah: number };
  * oleh mahasiswa yang login, untuk tagihannya sendiri) yang bisa dipakai.
  */
 function signReference(payload: string) {
-  const dasar = process.env.SESSION_PASSWORD;
-  if (!dasar) throw new Error("SESSION_PASSWORD belum diatur.");
-  const kunci = createHmac("sha256", dasar).update("mock-gateway-reference-v1").digest();
-  return createHmac("sha256", kunci).update(payload).digest("base64url");
+  const baseSecret = process.env.SESSION_PASSWORD;
+  if (!baseSecret) throw new Error("SESSION_PASSWORD belum diatur.");
+  const derivedKey = createHmac("sha256", baseSecret).update("mock-gateway-reference-v1").digest();
+  return createHmac("sha256", derivedKey).update(payload).digest("base64url");
 }
 
 export function encodeMockReference(c: MockCharge) {
@@ -36,16 +36,16 @@ export function encodeMockReference(c: MockCharge) {
 
 export function decodeMockReference(ref: string): MockCharge | null {
   try {
-    const [payload, sig, ekstra] = ref.split(".");
-    if (!payload || !sig || ekstra !== undefined) return null;
+    const [payload, sig, extra] = ref.split(".");
+    if (!payload || !sig || extra !== undefined) return null;
     const a = Buffer.from(sig);
     const b = Buffer.from(signReference(payload));
     if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
     const c = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
     if (
-      typeof c.institusi === "string" &&
-      typeof c.nomor === "string" &&
-      Number.isInteger(c.jumlah)
+      typeof c.institution === "string" &&
+      typeof c.number === "string" &&
+      Number.isInteger(c.amount)
     ) {
       return c;
     }
@@ -57,11 +57,11 @@ export function decodeMockReference(ref: string): MockCharge | null {
 
 /** Mock gateway: state tidak disimpan, referensi memuat data charge. */
 export const mockGateway: PaymentGateway = {
-  async createCharge({ institusiKode, nomorTagihan, jumlah }) {
+  async createCharge({ institutionCode, invoiceNumber, amount }) {
     const reference = encodeMockReference({
-      institusi: institusiKode,
-      nomor: nomorTagihan,
-      jumlah,
+      institution: institutionCode,
+      number: invoiceNumber,
+      amount,
     });
     return { reference, paymentUrl: `/mock-gateway/pay/${reference}` };
   },
@@ -74,22 +74,22 @@ export type MockEvent = "payment.success" | "payment.expired";
  * institusi (dari env HMAC_SECRET_<KODE>), lalu memanggil webhook aplikasi.
  */
 export async function sendMockWebhook(input: {
-  institusiKode: string;
-  nomorTagihan: string;
-  jumlah?: number;
+  institutionCode: string;
+  invoiceNumber: string;
+  amount?: number;
   event: MockEvent;
   eventId?: string;
 }) {
-  const secret = process.env[`HMAC_SECRET_${input.institusiKode.toUpperCase()}`];
+  const secret = process.env[`HMAC_SECRET_${input.institutionCode.toUpperCase()}`];
   if (!secret) {
-    throw new Error(`HMAC_SECRET_${input.institusiKode.toUpperCase()} belum diatur di .env`);
+    throw new Error(`HMAC_SECRET_${input.institutionCode.toUpperCase()} belum diatur di .env`);
   }
   const body = JSON.stringify({
     event_id: input.eventId ?? `evt_${randomUUID()}`,
     event: input.event,
-    institusi: input.institusiKode,
-    nomor_tagihan: input.nomorTagihan,
-    ...(input.jumlah !== undefined ? { jumlah: input.jumlah } : {}),
+    institution: input.institutionCode,
+    invoice_number: input.invoiceNumber,
+    ...(input.amount !== undefined ? { amount: input.amount } : {}),
     occurred_at: new Date().toISOString(),
   });
   const res = await fetch(`${process.env.APP_URL ?? "http://localhost:3000"}/api/webhooks/gateway`, {

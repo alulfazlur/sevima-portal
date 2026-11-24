@@ -8,9 +8,9 @@ export const E2E_DB = "sevima_e2e";
 export const E2E_PORT = Number(process.env.E2E_PORT ?? 3100);
 export const E2E_URL = `http://localhost:${E2E_PORT}`;
 
-function requireEnv(nama: string): string {
-  const v = process.env[nama];
-  if (!v) throw new Error(`${nama} belum diatur. Jalankan \`npm run setup:env\`.`);
+function requireEnv(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`${name} belum diatur. Jalankan \`npm run setup:env\`.`);
   return v;
 }
 

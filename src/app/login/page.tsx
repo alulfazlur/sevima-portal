@@ -13,21 +13,21 @@ export const dynamic = "force-dynamic";
 // Harus sama dengan akun di src/db/seed.ts.
 const DEMO: DemoGroup[] = [
   {
-    kampus: "Universitas Cendekia Nusantara (UCD)",
-    akun: [
-      { label: "Mahasiswa", email: "mhs1@ucd.test", catatan: "lunas" },
-      { label: "Mahasiswa", email: "mhs2@ucd.test", catatan: "belum bayar" },
-      { label: "Mahasiswa", email: "mhs3@ucd.test", catatan: "kedaluwarsa" },
+    campus: "Universitas Cendekia Nusantara (UCD)",
+    accounts: [
+      { label: "Mahasiswa", email: "mhs1@ucd.test", note: "paid" },
+      { label: "Mahasiswa", email: "mhs2@ucd.test", note: "belum bayar" },
+      { label: "Mahasiswa", email: "mhs3@ucd.test", note: "expired" },
       { label: "Admin Keuangan", email: "keuangan@ucd.test" },
       { label: "Admin Akademik", email: "akademik@ucd.test" },
       { label: "Operator", email: "operator@ucd.test" },
     ],
   },
   {
-    kampus: "Institut Teknologi Bahari (ITBH)",
-    akun: [
-      { label: "Mahasiswa", email: "mhs1@itbh.test", catatan: "lunas" },
-      { label: "Mahasiswa", email: "mhs2@itbh.test", catatan: "belum bayar" },
+    campus: "Institut Teknologi Bahari (ITBH)",
+    accounts: [
+      { label: "Mahasiswa", email: "mhs1@itbh.test", note: "paid" },
+      { label: "Mahasiswa", email: "mhs2@itbh.test", note: "belum bayar" },
       { label: "Admin Keuangan", email: "keuangan@itbh.test" },
       { label: "Admin Akademik", email: "akademik@itbh.test" },
       { label: "Operator", email: "operator@itbh.test" },
@@ -35,10 +35,10 @@ const DEMO: DemoGroup[] = [
   },
 ];
 
-const LANGKAH = [
-  { n: "01", judul: "Bayar UKT", isi: "Tagihan semester berjalan, dibayar lewat gateway." },
-  { n: "02", judul: "Status lunas", isi: "Notifikasi pembayaran memperbarui tagihan otomatis." },
-  { n: "03", judul: "Isi KRS", isi: "Pilih kelas sesuai sisa kuota. Terbuka setelah lunas." },
+const STEPS = [
+  { n: "01", title: "Bayar UKT", content: "Tagihan semester berjalan, dibayar lewat gateway." },
+  { n: "02", title: "Status lunas", content: "Notifikasi pembayaran memperbarui tagihan otomatis." },
+  { n: "03", title: "Isi KRS", content: "Pilih kelas sesuai sisa kuota. Terbuka setelah lunas." },
 ];
 
 export default async function LoginPage() {
@@ -61,7 +61,7 @@ export default async function LoginPage() {
             <span className="italic opacity-70">Lalu isi KRS.</span>
           </h1>
           <ol className="mt-14 grid gap-6">
-            {LANGKAH.map((l, i) => (
+            {STEPS.map((l, i) => (
               <li
                 key={l.n}
                 className="rise grid grid-cols-[3rem_1fr] items-baseline gap-4 border-t border-primary-foreground/20 pt-4"
@@ -69,8 +69,8 @@ export default async function LoginPage() {
               >
                 <span className="font-display text-sm tabular-nums opacity-60">{l.n}</span>
                 <div>
-                  <p className="font-display text-xl">{l.judul}</p>
-                  <p className="mt-1 max-w-sm text-sm opacity-70">{l.isi}</p>
+                  <p className="font-display text-xl">{l.title}</p>
+                  <p className="mt-1 max-w-sm text-sm opacity-70">{l.content}</p>
                 </div>
               </li>
             ))}

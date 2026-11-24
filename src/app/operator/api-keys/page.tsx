@@ -21,7 +21,7 @@ export default async function ApiKeysPage() {
         </p>
         <pre className="mt-4 overflow-x-auto rounded-lg border bg-card p-3 font-mono text-xs leading-relaxed">
 {`curl -H "Authorization: Bearer mk_…" \\
-  https://<alamat-portal>/api/v1/mahasiswa?limit=50`}
+  https://<alamat-portal>/api/v1/students?limit=50`}
         </pre>
       </header>
 
@@ -51,7 +51,7 @@ export default async function ApiKeysPage() {
               ) : (
                 keys.map((k) => (
                   <tr key={k.id} className={k.revokedAt ? "text-muted-foreground" : undefined}>
-                    <td className="px-4 py-3 font-medium">{k.namaMitra}</td>
+                    <td className="px-4 py-3 font-medium">{k.partnerName}</td>
                     <td className="px-4 py-3 font-mono text-xs">{k.prefix}…</td>
                     <td className="px-4 py-3">{formatDateTime(k.createdAt)}</td>
                     <td className="px-4 py-3">{k.lastUsedAt ? formatDateTime(k.lastUsedAt) : "Belum pernah"}</td>
@@ -59,7 +59,7 @@ export default async function ApiKeysPage() {
                       {k.revokedAt ? (
                         <span className="text-xs font-medium text-expired">Dicabut</span>
                       ) : (
-                        <RevokeButton id={k.id} nama={k.namaMitra} />
+                        <RevokeButton id={k.id} name={k.partnerName} />
                       )}
                     </td>
                   </tr>

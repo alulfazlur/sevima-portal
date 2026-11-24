@@ -1,6 +1,6 @@
 import { processWebhook } from "@/server/webhook";
 
-const MAKS_BYTE = 64 * 1024;
+const MAX_BYTES = 64 * 1024;
 
 /**
  * Webhook payment gateway.
@@ -9,13 +9,13 @@ const MAKS_BYTE = 64 * 1024;
  */
 export async function POST(request: Request) {
   const declared = Number(request.headers.get("content-length") ?? 0);
-  if (declared > MAKS_BYTE) {
+  if (declared > MAX_BYTES) {
     return Response.json({ ok: false, error: "payload_too_large" }, { status: 413 });
   }
 
   // Raw body: signature dihitung dari byte yang persis diterima.
   const raw = await request.text();
-  if (Buffer.byteLength(raw) > MAKS_BYTE) {
+  if (Buffer.byteLength(raw) > MAX_BYTES) {
     return Response.json({ ok: false, error: "payload_too_large" }, { status: 413 });
   }
 

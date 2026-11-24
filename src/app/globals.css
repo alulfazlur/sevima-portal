@@ -44,10 +44,10 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
 
-  --color-lunas: var(--lunas);
-  --color-lunas-bg: var(--lunas-bg);
-  --color-belum: var(--belum);
-  --color-belum-bg: var(--belum-bg);
+  --color-paid: var(--paid);
+  --color-paid-bg: var(--paid-bg);
+  --color-unpaid: var(--unpaid);
+  --color-unpaid-bg: var(--unpaid-bg);
   --color-expired: var(--expired);
   --color-expired-bg: var(--expired-bg);
 
@@ -87,10 +87,10 @@
   --ring: oklch(0.42 0.17 265 / 0.55);
 
   /* Status pembayaran (teks gelap di atas latar terang: kontras >= 4.5) */
-  --lunas: oklch(0.42 0.11 155);
-  --lunas-bg: oklch(0.94 0.045 155);
-  --belum: oklch(0.45 0.1 65);
-  --belum-bg: oklch(0.945 0.06 85);
+  --paid: oklch(0.42 0.11 155);
+  --paid-bg: oklch(0.94 0.045 155);
+  --unpaid: oklch(0.45 0.1 65);
+  --unpaid-bg: oklch(0.945 0.06 85);
   --expired: oklch(0.45 0.16 28);
   --expired-bg: oklch(0.945 0.035 28);
 

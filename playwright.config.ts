@@ -22,7 +22,7 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     // Viewport ponsel sungguhan (emulasi Pixel 7): soal mewajibkan halaman mahasiswa nyaman di ponsel.
-    { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /bayar-krs\.spec\.ts/ },
+    { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /pay-enrollment\.spec\.ts/ },
   ],
   webServer: {
     // Build produksi ke folder sendiri, lalu start di port khusus.

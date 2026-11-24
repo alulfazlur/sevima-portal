@@ -24,39 +24,39 @@ import {
  */
 
 export const roleEnum = pgEnum("role", [
-  "mahasiswa",
-  "admin_keuangan",
-  "admin_akademik",
+  "student",
+  "finance_admin",
+  "academic_admin",
   "operator",
 ]);
-export const statusTagihanEnum = pgEnum("status_tagihan", [
-  "belum_bayar",
-  "lunas",
-  "kedaluwarsa",
+export const invoiceStatusEnum = pgEnum("invoice_status", [
+  "unpaid",
+  "paid",
+  "expired",
 ]);
-export const hariEnum = pgEnum("hari", [
-  "senin",
-  "selasa",
-  "rabu",
-  "kamis",
-  "jumat",
-  "sabtu",
+export const weekdayEnum = pgEnum("weekday", [
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
 ]);
-export const hasilWebhookEnum = pgEnum("hasil_webhook", [
-  "diproses",
-  "duplikat",
-  "diabaikan",
-  "anomali",
-  "ditolak",
+export const webhookResultEnum = pgEnum("webhook_result", [
+  "processed",
+  "duplicate",
+  "ignored",
+  "anomaly",
+  "rejected",
 ]);
 
 const createdAt = () =>
   timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
-export const institusi = pgTable("institusi", {
+export const institutions = pgTable("institutions", {
   id: uuid("id").primaryKey().defaultRandom(),
-  kode: text("kode").notNull().unique(),
-  nama: text("nama").notNull(),
+  code: text("code").notNull().unique(),
+  name: text("name").notNull(),
   /** Secret HMAC milik institusi ini. Tidak pernah dikirim ke klien. */
   hmacSecret: text("hmac_secret").notNull(),
   createdAt: createdAt(),
@@ -66,80 +66,80 @@ export const users = pgTable(
   "users",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    institusiId: uuid("institusi_id")
+    institutionId: uuid("institution_id")
       .notNull()
-      .references(() => institusi.id),
+      .references(() => institutions.id),
     email: text("email").notNull().unique(),
-    nama: text("nama").notNull(),
+    name: text("name").notNull(),
     role: roleEnum("role").notNull(),
     passwordHash: text("password_hash").notNull(),
     createdAt: createdAt(),
   },
-  (t) => [unique("users_inst_id_uq").on(t.institusiId, t.id)],
+  (t) => [unique("users_inst_id_uq").on(t.institutionId, t.id)],
 );
 
-export const mahasiswa = pgTable(
-  "mahasiswa",
+export const students = pgTable(
+  "students",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    institusiId: uuid("institusi_id")
+    institutionId: uuid("institution_id")
       .notNull()
-      .references(() => institusi.id),
+      .references(() => institutions.id),
     userId: uuid("user_id"),
-    nim: text("nim").notNull(),
-    nama: text("nama").notNull(),
+    studentNumber: text("student_number").notNull(),
+    name: text("name").notNull(),
     email: text("email").notNull(),
-    prodi: text("prodi").notNull(),
-    angkatan: integer("angkatan").notNull(),
+    studyProgram: text("study_program").notNull(),
+    cohortYear: integer("cohort_year").notNull(),
     createdAt: createdAt(),
   },
   (t) => [
-    unique("mahasiswa_inst_id_uq").on(t.institusiId, t.id),
-    unique("mahasiswa_inst_nim_uq").on(t.institusiId, t.nim),
+    unique("students_inst_id_uq").on(t.institutionId, t.id),
+    unique("students_inst_student_number_uq").on(t.institutionId, t.studentNumber),
     foreignKey({
-      name: "mahasiswa_user_fk",
-      columns: [t.institusiId, t.userId],
-      foreignColumns: [users.institusiId, users.id],
+      name: "students_user_fk",
+      columns: [t.institutionId, t.userId],
+      foreignColumns: [users.institutionId, users.id],
     }),
   ],
 );
 
-export const semester = pgTable(
-  "semester",
+export const semesters = pgTable(
+  "semesters",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    institusiId: uuid("institusi_id")
+    institutionId: uuid("institution_id")
       .notNull()
-      .references(() => institusi.id),
-    kode: text("kode").notNull(),
-    nama: text("nama").notNull(),
-    isBerjalan: boolean("is_berjalan").notNull().default(false),
+      .references(() => institutions.id),
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    isCurrent: boolean("is_current").notNull().default(false),
   },
   (t) => [
-    unique("semester_inst_id_uq").on(t.institusiId, t.id),
-    unique("semester_inst_kode_uq").on(t.institusiId, t.kode),
+    unique("semesters_inst_id_uq").on(t.institutionId, t.id),
+    unique("semesters_inst_code_uq").on(t.institutionId, t.code),
     // Maksimal satu semester berjalan per institusi.
-    uniqueIndex("semester_berjalan_uq")
-      .on(t.institusiId)
-      .where(sql`${t.isBerjalan}`),
+    uniqueIndex("semesters_current_uq")
+      .on(t.institutionId)
+      .where(sql`${t.isCurrent}`),
   ],
 );
 
-export const tagihan = pgTable(
-  "tagihan",
+export const invoices = pgTable(
+  "invoices",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    institusiId: uuid("institusi_id")
+    institutionId: uuid("institution_id")
       .notNull()
-      .references(() => institusi.id),
-    mahasiswaId: uuid("mahasiswa_id").notNull(),
+      .references(() => institutions.id),
+    studentId: uuid("student_id").notNull(),
     semesterId: uuid("semester_id").notNull(),
     /** Unik per institusi, boleh sama di institusi lain. */
-    nomor: text("nomor").notNull(),
-    jumlah: integer("jumlah").notNull(),
-    status: statusTagihanEnum("status").notNull().default("belum_bayar"),
-    jatuhTempo: timestamp("jatuh_tempo", { withTimezone: true }).notNull(),
-    dibayarPada: timestamp("dibayar_pada", { withTimezone: true }),
+    number: text("number").notNull(),
+    amount: integer("amount").notNull(),
+    status: invoiceStatusEnum("status").notNull().default("unpaid"),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
     gatewayRef: text("gateway_ref"),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
@@ -147,21 +147,21 @@ export const tagihan = pgTable(
       .defaultNow(),
   },
   (t) => [
-    unique("tagihan_inst_id_uq").on(t.institusiId, t.id),
-    unique("tagihan_inst_nomor_uq").on(t.institusiId, t.nomor),
-    unique("tagihan_mhs_semester_uq").on(t.mahasiswaId, t.semesterId),
-    check("tagihan_jumlah_ck", sql`${t.jumlah} > 0`),
+    unique("invoices_inst_id_uq").on(t.institutionId, t.id),
+    unique("invoices_inst_number_uq").on(t.institutionId, t.number),
+    unique("invoices_student_semester_uq").on(t.studentId, t.semesterId),
+    check("invoices_amount_ck", sql`${t.amount} > 0`),
     foreignKey({
-      name: "tagihan_mahasiswa_fk",
-      columns: [t.institusiId, t.mahasiswaId],
-      foreignColumns: [mahasiswa.institusiId, mahasiswa.id],
+      name: "invoices_student_fk",
+      columns: [t.institutionId, t.studentId],
+      foreignColumns: [students.institutionId, students.id],
     }),
     foreignKey({
-      name: "tagihan_semester_fk",
-      columns: [t.institusiId, t.semesterId],
-      foreignColumns: [semester.institusiId, semester.id],
+      name: "invoices_semester_fk",
+      columns: [t.institutionId, t.semesterId],
+      foreignColumns: [semesters.institutionId, semesters.id],
     }),
-    index("tagihan_inst_status_idx").on(t.institusiId, t.status),
+    index("invoices_inst_status_idx").on(t.institutionId, t.status),
   ],
 );
 
@@ -170,110 +170,110 @@ export const webhookEvents = pgTable(
   "webhook_events",
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),
-    institusiId: uuid("institusi_id").references(() => institusi.id),
-    institusiKode: text("institusi_kode"),
+    institutionId: uuid("institution_id").references(() => institutions.id),
+    institutionCode: text("institution_code"),
     eventId: text("event_id"),
     /**
      * Kunci idempotensi `${institusiId}:${eventId}`. Hanya diisi pada
      * pengiriman PERTAMA yang bertanda tangan valid. Pengiriman berikutnya
-     * (duplikat) dicatat dengan event_key NULL dan hasil = 'duplikat'.
+     * (duplikat) dicatat dengan event_key NULL dan hasil = 'duplicate'.
      * Event dengan signature tidak valid tidak pernah mengisi kolom ini,
      * sehingga penyerang tidak bisa "memblokir" event_id yang sah.
      */
     eventKey: text("event_key").unique(),
-    tipe: text("tipe"),
-    nomorTagihan: text("nomor_tagihan"),
+    type: text("type"),
+    invoiceNumber: text("invoice_number"),
     /** Raw body persis seperti yang diterima. */
     payload: text("payload").notNull(),
     signatureValid: boolean("signature_valid").notNull(),
-    hasil: hasilWebhookEnum("hasil").notNull(),
-    catatan: text("catatan"),
-    diterimaPada: timestamp("diterima_pada", { withTimezone: true })
+    result: webhookResultEnum("result").notNull(),
+    note: text("note"),
+    receivedAt: timestamp("received_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
-  (t) => [index("webhook_events_inst_idx").on(t.institusiId, t.diterimaPada)],
+  (t) => [index("webhook_events_inst_idx").on(t.institutionId, t.receivedAt)],
 );
 
-export const kelas = pgTable(
-  "kelas",
+export const classes = pgTable(
+  "classes",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    institusiId: uuid("institusi_id")
+    institutionId: uuid("institution_id")
       .notNull()
-      .references(() => institusi.id),
+      .references(() => institutions.id),
     semesterId: uuid("semester_id").notNull(),
-    kode: text("kode").notNull(),
-    mataKuliah: text("mata_kuliah").notNull(),
-    sks: integer("sks").notNull(),
-    kuota: integer("kuota").notNull(),
+    code: text("code").notNull(),
+    courseName: text("course_name").notNull(),
+    credits: integer("credits").notNull(),
+    quota: integer("quota").notNull(),
     /** Jumlah peserta. Diubah hanya lewat UPDATE atomik di service KRS. */
-    terisi: integer("terisi").notNull().default(0),
-    hari: hariEnum("hari").notNull(),
-    jamMulai: time("jam_mulai").notNull(),
-    jamSelesai: time("jam_selesai").notNull(),
+    enrolledCount: integer("enrolled_count").notNull().default(0),
+    weekday: weekdayEnum("weekday").notNull(),
+    startTime: time("start_time").notNull(),
+    endTime: time("end_time").notNull(),
   },
   (t) => [
-    unique("kelas_inst_id_uq").on(t.institusiId, t.id),
-    unique("kelas_inst_semester_kode_uq").on(t.institusiId, t.semesterId, t.kode),
+    unique("classes_inst_id_uq").on(t.institutionId, t.id),
+    unique("classes_inst_semester_code_uq").on(t.institutionId, t.semesterId, t.code),
     // Jaring pengaman terakhir: peserta tidak boleh melebihi kuota.
-    check("kelas_kuota_ck", sql`${t.terisi} >= 0 AND ${t.terisi} <= ${t.kuota}`),
-    check("kelas_sks_ck", sql`${t.sks} BETWEEN 1 AND 6`),
-    check("kelas_jam_ck", sql`${t.jamMulai} < ${t.jamSelesai}`),
+    check("classes_quota_ck", sql`${t.enrolledCount} >= 0 AND ${t.enrolledCount} <= ${t.quota}`),
+    check("classes_credits_ck", sql`${t.credits} BETWEEN 1 AND 6`),
+    check("classes_time_ck", sql`${t.startTime} < ${t.endTime}`),
     foreignKey({
-      name: "kelas_semester_fk",
-      columns: [t.institusiId, t.semesterId],
-      foreignColumns: [semester.institusiId, semester.id],
+      name: "classes_semester_fk",
+      columns: [t.institutionId, t.semesterId],
+      foreignColumns: [semesters.institutionId, semesters.id],
     }),
   ],
 );
 
-export const periodeKrs = pgTable(
-  "periode_krs",
+export const enrollmentPeriods = pgTable(
+  "enrollment_periods",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    institusiId: uuid("institusi_id")
+    institutionId: uuid("institution_id")
       .notNull()
-      .references(() => institusi.id),
+      .references(() => institutions.id),
     semesterId: uuid("semester_id").notNull(),
-    mulai: timestamp("mulai", { withTimezone: true }).notNull(),
-    selesai: timestamp("selesai", { withTimezone: true }).notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
   },
   (t) => [
-    unique("periode_inst_semester_uq").on(t.institusiId, t.semesterId),
-    check("periode_rentang_ck", sql`${t.mulai} < ${t.selesai}`),
+    unique("enrollment_periods_inst_semester_uq").on(t.institutionId, t.semesterId),
+    check("enrollment_periods_range_ck", sql`${t.startsAt} < ${t.endsAt}`),
     foreignKey({
-      name: "periode_semester_fk",
-      columns: [t.institusiId, t.semesterId],
-      foreignColumns: [semester.institusiId, semester.id],
+      name: "enrollment_periods_semester_fk",
+      columns: [t.institutionId, t.semesterId],
+      foreignColumns: [semesters.institutionId, semesters.id],
     }),
   ],
 );
 
-export const krsItem = pgTable(
-  "krs_item",
+export const enrollmentItems = pgTable(
+  "enrollment_items",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    institusiId: uuid("institusi_id")
+    institutionId: uuid("institution_id")
       .notNull()
-      .references(() => institusi.id),
-    mahasiswaId: uuid("mahasiswa_id").notNull(),
-    kelasId: uuid("kelas_id").notNull(),
+      .references(() => institutions.id),
+    studentId: uuid("student_id").notNull(),
+    classId: uuid("class_id").notNull(),
     createdAt: createdAt(),
   },
   (t) => [
-    unique("krs_mhs_kelas_uq").on(t.mahasiswaId, t.kelasId),
+    unique("enrollment_items_student_class_uq").on(t.studentId, t.classId),
     foreignKey({
-      name: "krs_mahasiswa_fk",
-      columns: [t.institusiId, t.mahasiswaId],
-      foreignColumns: [mahasiswa.institusiId, mahasiswa.id],
+      name: "enrollment_items_student_fk",
+      columns: [t.institutionId, t.studentId],
+      foreignColumns: [students.institutionId, students.id],
     }),
     foreignKey({
-      name: "krs_kelas_fk",
-      columns: [t.institusiId, t.kelasId],
-      foreignColumns: [kelas.institusiId, kelas.id],
+      name: "enrollment_items_class_fk",
+      columns: [t.institutionId, t.classId],
+      foreignColumns: [classes.institutionId, classes.id],
     }),
-    index("krs_kelas_idx").on(t.kelasId),
+    index("enrollment_items_class_idx").on(t.classId),
   ],
 );
 
@@ -281,10 +281,10 @@ export const apiKeys = pgTable(
   "api_keys",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    institusiId: uuid("institusi_id")
+    institutionId: uuid("institution_id")
       .notNull()
-      .references(() => institusi.id),
-    namaMitra: text("nama_mitra").notNull(),
+      .references(() => institutions.id),
+    partnerName: text("partner_name").notNull(),
     /** 11 karakter pertama key (`mk_` + 8 karakter), untuk dikenali di UI. Bukan rahasia. */
     prefix: text("prefix").notNull(),
     /** SHA-256 dari key lengkap. Key asli tidak pernah disimpan. */
@@ -293,5 +293,5 @@ export const apiKeys = pgTable(
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   },
-  (t) => [index("api_keys_inst_idx").on(t.institusiId)],
+  (t) => [index("api_keys_inst_idx").on(t.institutionId)],
 );

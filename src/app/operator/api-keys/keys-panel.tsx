@@ -10,8 +10,8 @@ import { createApiKeyAction, revokeApiKeyAction } from "../actions";
 
 export function CreateKeyForm() {
   const [pending, start] = useTransition();
-  const [baru, setBaru] = useState<{ key: string; prefix: string } | null>(null);
-  const [salin, setSalin] = useState(false);
+  const [newKey, setNewKey] = useState<{ key: string; prefix: string } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   return (
     <div className="space-y-5">
@@ -20,8 +20,8 @@ export function CreateKeyForm() {
           start(async () => {
             const r = await createApiKeyAction(String(fd.get("nama") ?? ""));
             if (r.ok && r.data) {
-              setBaru(r.data);
-              setSalin(false);
+              setNewKey(r.data);
+              setCopied(false);
             } else if (!r.ok) toast.error(r.error);
           })
         }
@@ -37,9 +37,9 @@ export function CreateKeyForm() {
         </Button>
       </form>
 
-      {baru && (
-        <div role="status" className="rise rounded-xl border border-belum/30 bg-belum-bg p-4 md:p-5">
-          <p className="flex items-center gap-2 font-medium text-belum">
+      {newKey && (
+        <div role="status" className="rise rounded-xl border border-unpaid/30 bg-unpaid-bg p-4 md:p-5">
+          <p className="flex items-center gap-2 font-medium text-unpaid">
             <TriangleAlert className="size-4" aria-hidden /> Salin sekarang — key tidak akan ditampilkan lagi
           </p>
           <p className="mt-1 text-sm text-foreground/80">
@@ -47,21 +47,21 @@ export function CreateKeyForm() {
           </p>
           <div className="mt-3 flex items-center gap-2">
             <code className="min-w-0 flex-1 overflow-x-auto rounded-md border bg-card px-3 py-2.5 font-mono text-xs">
-              {baru.key}
+              {newKey.key}
             </code>
             <Button
               variant="outline"
               className="h-10 shrink-0"
               onClick={async () => {
-                await navigator.clipboard.writeText(baru.key);
-                setSalin(true);
+                await navigator.clipboard.writeText(newKey.key);
+                setCopied(true);
               }}
             >
-              {salin ? <Check aria-hidden /> : <Copy aria-hidden />}
-              {salin ? "Tersalin" : "Salin"}
+              {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+              {copied ? "Tersalin" : "Salin"}
             </Button>
           </div>
-          <Button variant="ghost" size="sm" className="mt-3" onClick={() => setBaru(null)}>
+          <Button variant="ghost" size="sm" className="mt-3" onClick={() => setNewKey(null)}>
             Sudah saya simpan
           </Button>
         </div>
@@ -70,30 +70,30 @@ export function CreateKeyForm() {
   );
 }
 
-export function RevokeButton({ id, nama }: { id: string; nama: string }) {
-  const [konfirmasi, setKonfirmasi] = useState(false);
+export function RevokeButton({ id, name }: { id: string; name: string }) {
+  const [confirming, setConfirming] = useState(false);
   const [pending, start] = useTransition();
 
-  return konfirmasi ? (
+  return confirming ? (
     <Button
       variant="destructive"
       size="sm"
       autoFocus
       disabled={pending}
-      onBlur={() => setKonfirmasi(false)}
+      onBlur={() => setConfirming(false)}
       onClick={() =>
         start(async () => {
           const r = await revokeApiKeyAction(id);
           if (r.ok) toast.success(r.message);
           else toast.error(r.error);
-          setKonfirmasi(false);
+          setConfirming(false);
         })
       }
     >
       {pending ? <Loader2 className="animate-spin" aria-hidden /> : "Yakin cabut?"}
     </Button>
   ) : (
-    <Button variant="outline" size="sm" aria-label={`Cabut key ${nama}`} onClick={() => setKonfirmasi(true)}>
+    <Button variant="outline" size="sm" aria-label={`Cabut key ${name}`} onClick={() => setConfirming(true)}>
       Cabut
     </Button>
   );

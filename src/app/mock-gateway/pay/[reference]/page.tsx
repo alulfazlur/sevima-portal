@@ -22,15 +22,15 @@ export default async function MockPayPage(props: PageProps<"/mock-gateway/pay/[r
       <dl className="my-8 divide-y rounded-xl border bg-card text-sm">
         <div className="flex justify-between gap-4 p-4">
           <dt className="text-muted-foreground">Institusi</dt>
-          <dd className="font-mono">{charge.institusi}</dd>
+          <dd className="font-mono">{charge.institution}</dd>
         </div>
         <div className="flex justify-between gap-4 p-4">
           <dt className="text-muted-foreground">Nomor tagihan</dt>
-          <dd className="font-mono">{charge.nomor}</dd>
+          <dd className="font-mono">{charge.number}</dd>
         </div>
         <div className="flex items-baseline justify-between gap-4 p-4">
           <dt className="text-muted-foreground">Jumlah</dt>
-          <dd className="figure text-3xl">{formatCurrency(charge.jumlah)}</dd>
+          <dd className="figure text-3xl">{formatCurrency(charge.amount)}</dd>
         </div>
       </dl>
 

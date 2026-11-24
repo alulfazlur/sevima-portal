@@ -2,15 +2,15 @@ import { CheckCircle2, Clock3, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const CONFIG = {
-  lunas: { label: "Lunas", cls: "bg-lunas-bg text-lunas", Icon: CheckCircle2 },
-  belum_bayar: { label: "Belum bayar", cls: "bg-belum-bg text-belum", Icon: Clock3 },
-  kedaluwarsa: { label: "Kedaluwarsa", cls: "bg-expired-bg text-expired", Icon: XCircle },
+  paid: { label: "Lunas", cls: "bg-paid-bg text-paid", Icon: CheckCircle2 },
+  unpaid: { label: "Belum bayar", cls: "bg-unpaid-bg text-unpaid", Icon: Clock3 },
+  expired: { label: "Kedaluwarsa", cls: "bg-expired-bg text-expired", Icon: XCircle },
 } as const;
 
-export type StatusTagihan = keyof typeof CONFIG;
+export type InvoiceStatus = keyof typeof CONFIG;
 
 /** Status tidak hanya dibedakan warna: ikon + teks agar terbaca tanpa warna. */
-export function StatusBadge({ status, className }: { status: StatusTagihan; className?: string }) {
+export function StatusBadge({ status, className }: { status: InvoiceStatus; className?: string }) {
   const { label, cls, Icon } = CONFIG[status];
   return (
     <span

@@ -18,10 +18,10 @@ import { cn } from "@/lib/utils";
 const ICONS: Record<string, LucideIcon> = {
   receipt: Receipt,
   book: BookOpen,
-  krs: ClipboardList,
+  enrollment: ClipboardList,
   wallet: Wallet,
-  kelas: LayoutList,
-  periode: CalendarRange,
+  classes: LayoutList,
+  period: CalendarRange,
   upload: Upload,
   key: KeyRound,
 };

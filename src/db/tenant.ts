@@ -4,7 +4,7 @@ import { db, pool, type Tx } from "./client";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-let pemeriksaan: Promise<void> | undefined;
+let roleCheck: Promise<void> | undefined;
 
 /**
  * Fail-closed: bila koneksi aplikasi ternyata superuser atau BYPASSRLS, RLS tidak
@@ -27,11 +27,11 @@ export async function assertRoleWithoutBypass(p: Pool): Promise<void> {
 
 /** Diperiksa sekali per proses; bila gagal, tidak di-cache supaya galat sementara bisa pulih. */
 function ensureRlsEffective(): Promise<void> {
-  pemeriksaan ??= assertRoleWithoutBypass(pool).catch((e) => {
-    pemeriksaan = undefined;
+  roleCheck ??= assertRoleWithoutBypass(pool).catch((e) => {
+    roleCheck = undefined;
     throw e;
   });
-  return pemeriksaan;
+  return roleCheck;
 }
 
 /**
@@ -40,11 +40,11 @@ function ensureRlsEffective(): Promise<void> {
  * Konteks bersifat lokal-transaksi (set_config(..., true)), jadi tidak bocor ke
  * request lain yang memakai koneksi pool yang sama.
  */
-export async function withTenant<T>(institusiId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
-  if (!UUID_RE.test(institusiId)) throw new Error("institusiId tidak valid.");
+export async function withTenant<T>(institutionId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  if (!UUID_RE.test(institutionId)) throw new Error("institusiId tidak valid.");
   await ensureRlsEffective();
   return db.transaction(async (tx) => {
-    await tx.execute(sql`select set_config('app.institusi_id', ${institusiId}, true)`);
+    await tx.execute(sql`select set_config('app.institution_id', ${institutionId}, true)`);
     return fn(tx);
   });
 }
@@ -55,37 +55,37 @@ export async function withTenant<T>(institusiId: string, fn: (tx: Tx) => Promise
 
 export type UserLogin = {
   id: string;
-  institusi_id: string;
+  institution_id: string;
   email: string;
-  nama: string;
-  role: "mahasiswa" | "admin_keuangan" | "admin_akademik" | "operator";
+  name: string;
+  role: "student" | "finance_admin" | "academic_admin" | "operator";
   password_hash: string;
 };
-export type UserSesi = {
+export type SessionUser = {
   id: string;
-  institusi_id: string;
-  nama: string;
+  institution_id: string;
+  name: string;
   email: string;
   role: UserLogin["role"];
-  institusi_nama: string;
-  institusi_kode: string;
+  institution_name: string;
+  institution_code: string;
 };
-export type InstitusiWebhook = { id: string; kode: string; nama: string; hmac_secret: string };
-export type ApiKeyRow = { id: string; institusi_id: string; revoked_at: Date | null };
+export type WebhookInstitution = { id: string; code: string; name: string; hmac_secret: string };
+export type ApiKeyRow = { id: string; institution_id: string; revoked_at: Date | null };
 
 export async function findUserByEmail(email: string): Promise<UserLogin | undefined> {
   const r = await db.execute<UserLogin>(sql`select * from auth_find_user_by_email(${email})`);
   return r.rows[0];
 }
 
-export async function findUserById(id: string): Promise<UserSesi | undefined> {
+export async function findUserById(id: string): Promise<SessionUser | undefined> {
   if (!UUID_RE.test(id)) return undefined;
-  const r = await db.execute<UserSesi>(sql`select * from auth_find_user(${id}::uuid)`);
+  const r = await db.execute<SessionUser>(sql`select * from auth_find_user(${id}::uuid)`);
   return r.rows[0];
 }
 
-export async function findInstitutionByCode(kode: string): Promise<InstitusiWebhook | undefined> {
-  const r = await db.execute<InstitusiWebhook>(sql`select * from auth_find_institusi_by_kode(${kode})`);
+export async function findInstitutionByCode(code: string): Promise<WebhookInstitution | undefined> {
+  const r = await db.execute<WebhookInstitution>(sql`select * from auth_find_institution_by_code(${code})`);
   return r.rows[0];
 }
 
