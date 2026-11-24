@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { db } from "@/db/client";
+import { dbAdmin } from "@/db/admin";
 import { apiKeys } from "@/db/schema";
 import { GET as listGet } from "@/app/api/v1/mahasiswa/route";
 import { GET as detailGet } from "@/app/api/v1/mahasiswa/[nim]/route";
@@ -39,7 +39,7 @@ describe("API key mitra", () => {
     const { opA } = await duaKampus();
     const { key, prefix } = await buatApiKey(opA, "Bank Mitra");
 
-    const [row] = await db.select().from(apiKeys);
+    const [row] = await dbAdmin.select().from(apiKeys);
     expect(key.startsWith("mk_")).toBe(true);
     expect(JSON.stringify(row)).not.toContain(key);
     expect(row.keyHash).toMatch(/^[0-9a-f]{64}$/);
@@ -73,7 +73,7 @@ describe("API key mitra", () => {
     const { opA, opB } = await duaKampus();
     const { id } = await buatApiKey(opA, "Mitra A");
     await expect(cabutApiKey(opB, id)).rejects.toMatchObject({ status: 404 });
-    const [row] = await db.select().from(apiKeys).where(eq(apiKeys.id, id));
+    const [row] = await dbAdmin.select().from(apiKeys).where(eq(apiKeys.id, id));
     expect(row.revokedAt).toBeNull();
   });
 

@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { db } from "@/db/client";
+import { dbAdmin } from "@/db/admin";
 import { kelas, krsItem } from "@/db/schema";
 import { ubahKelas } from "@/server/akademik";
 import { ambilKelas, batalKelas } from "@/server/krs";
@@ -20,8 +20,8 @@ async function mahasiswaLunas(instId: string, semId: string) {
 }
 
 async function baca(kelasId: string) {
-  const [k] = await db.select().from(kelas).where(eq(kelas.id, kelasId));
-  const peserta = await db.select().from(krsItem).where(eq(krsItem.kelasId, kelasId));
+  const [k] = await dbAdmin.select().from(kelas).where(eq(kelas.id, kelasId));
+  const peserta = await dbAdmin.select().from(krsItem).where(eq(krsItem.kelasId, kelasId));
   return { terisi: k.terisi, kuota: k.kuota, pesertaRiil: peserta.length };
 }
 
@@ -95,7 +95,7 @@ describe("kuota kelas tidak boleh terlampaui", () => {
     const { inst, sem } = await buatKampus("UCD");
     const k = await buatKelas(inst.id, sem.id, { kuota: 2 });
     await expect(
-      db.execute(sql`UPDATE kelas SET terisi = 3 WHERE id = ${k.id}`),
+      dbAdmin.execute(sql`UPDATE kelas SET terisi = 3 WHERE id = ${k.id}`),
     ).rejects.toThrow();
   });
 

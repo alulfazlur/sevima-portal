@@ -1,6 +1,5 @@
-import { drizzle } from "drizzle-orm/node-postgres";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
+import { jalankanMigrasi } from "../src/db/setup";
 
 export default async function setup() {
   const url = process.env.TEST_DATABASE_URL!;
@@ -9,6 +8,7 @@ export default async function setup() {
     throw new Error("TEST_DATABASE_URL harus menunjuk ke database dengan kata 'test'.");
   }
   const pool = new Pool({ connectionString: url });
-  await migrate(drizzle(pool), { migrationsFolder: "./drizzle" });
+  // Migrasi + kebijakan RLS + peran portal_app (login dengan APP_DB_PASSWORD).
+  await jalankanMigrasi(pool);
   await pool.end();
 }

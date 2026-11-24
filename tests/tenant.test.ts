@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { db } from "@/db/client";
+import { dbAdmin } from "@/db/admin";
 import { kelas, krsItem, tagihan } from "@/db/schema";
 import { buatKelas as buatKelasAdmin, hapusKelas, simpanPeriode, ubahKelas } from "@/server/akademik";
 import { ambilKelas, daftarKelasMahasiswa } from "@/server/krs";
@@ -70,7 +70,7 @@ describe("isolasi data antar-institusi", () => {
       code: "kelas_tidak_ditemukan",
       status: 404,
     });
-    expect(await db.select().from(krsItem)).toHaveLength(0);
+    expect(await dbAdmin.select().from(krsItem)).toHaveLength(0);
   });
 
   it("daftar kelas mahasiswa hanya berisi kelas institusinya", async () => {
@@ -100,7 +100,7 @@ describe("isolasi data antar-institusi", () => {
     await expect(ubahKelas(adminA, kB.id, input)).rejects.toMatchObject({ status: 404 });
     await expect(hapusKelas(adminA, kB.id)).rejects.toMatchObject({ status: 409 });
     // Kelas B masih utuh dan tidak berubah.
-    const [utuh] = await db.select().from(kelas).where(eq(kelas.id, kB.id));
+    const [utuh] = await dbAdmin.select().from(kelas).where(eq(kelas.id, kB.id));
     expect(utuh).toMatchObject({ kode: "MK-B", kuota: 30 });
   });
 
@@ -123,7 +123,7 @@ describe("isolasi di level database (FK komposit)", () => {
   it("tagihan institusi A tidak bisa menunjuk mahasiswa institusi B", async () => {
     const { a, mB } = await duaKampus();
     await expect(
-      db.insert(tagihan).values({
+      dbAdmin.insert(tagihan).values({
         institusiId: a.inst.id,
         mahasiswaId: mB.mahasiswa.id, // milik B
         semesterId: a.sem.id,
@@ -137,7 +137,7 @@ describe("isolasi di level database (FK komposit)", () => {
   it("KRS institusi A tidak bisa menunjuk kelas institusi B", async () => {
     const { a, mA, kB } = await duaKampus();
     await expect(
-      db.insert(krsItem).values({
+      dbAdmin.insert(krsItem).values({
         institusiId: a.inst.id,
         mahasiswaId: mA.mahasiswa.id,
         kelasId: kB.id, // milik B

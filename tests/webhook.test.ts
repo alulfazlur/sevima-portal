@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { db } from "@/db/client";
+import { dbAdmin } from "@/db/admin";
 import { tagihan, webhookEvents } from "@/db/schema";
 import { prosesWebhook, tentukanTransisi } from "@/server/webhook";
 import {
@@ -12,7 +12,7 @@ import {
 } from "./helpers";
 
 async function statusTagihan(id: string) {
-  const [t] = await db.select().from(tagihan).where(eq(tagihan.id, id));
+  const [t] = await dbAdmin.select().from(tagihan).where(eq(tagihan.id, id));
   return t.status;
 }
 
@@ -242,7 +242,7 @@ describe("webhook: audit", () => {
     await prosesWebhook(w.raw, "salah"); // ditolak
     await prosesWebhook("{{", "x"); // ditolak
 
-    const rows = await db.select().from(webhookEvents);
+    const rows = await dbAdmin.select().from(webhookEvents);
     expect(rows.map((r) => r.hasil).sort()).toEqual(["diproses", "ditolak", "ditolak", "duplikat"]);
     expect(rows.find((r) => r.hasil === "ditolak" && r.institusiId)?.signatureValid).toBe(false);
     // raw body disimpan apa adanya
@@ -259,7 +259,7 @@ describe("webhook: audit", () => {
     await prosesWebhook(w.raw, w.signature);
 
     expect(await statusTagihan(a.t.id)).toBe("lunas");
-    const [rowB] = await db
+    const [rowB] = await dbAdmin
       .select()
       .from(tagihan)
       .where(and(eq(tagihan.institusiId, b.inst.id), eq(tagihan.id, tb.id)));
