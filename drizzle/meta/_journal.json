@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795512451370,
+      "tag": "0000_colossal_penance",
+      "breakpoints": true
+    }
+  ]
+}
