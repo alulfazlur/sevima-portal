@@ -36,7 +36,6 @@ export default defineConfig({
       DATABASE_ADMIN_URL: E2E_ADMIN_URL,
       APP_URL: E2E_URL,
       MOCK_GATEWAY_ENABLED: "true",
-      SHOW_DEMO_ACCOUNTS: "true",
     },
   },
 });

@@ -34,7 +34,7 @@ test("full flow: unpaid → enrollment locked → pay → webhook → enrollment
     await page.getByRole("button", { name: "Bayar sekarang" }).click();
     await expect(page).toHaveURL(/\/mock-gateway\/pay\//);
     await expect(page.getByText(a.number)).toBeVisible();
-    await page.getByRole("button", { name: "Bayar (payment.success)" }).click();
+    await page.getByRole("button", { name: "Bayar", exact: true }).click();
     await expect(page.getByText("HTTP 200")).toBeVisible();
     await expect(page.getByText(/"result":"processed"/)).toBeVisible();
     await assertNoHorizontalScroll(page);

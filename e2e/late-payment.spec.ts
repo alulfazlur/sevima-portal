@@ -14,15 +14,16 @@ test("expired invoice: pay again, duplicate webhook ignored, an expired event do
   await expect(page).toHaveURL(/\/mock-gateway\/pay\//);
 
   // Fixed event_id: the second delivery is a duplicate and must not be processed again.
+  await page.getByText("Opsi pengujian").click();
   await page.getByLabel(/event_id tetap/).check();
-  const payButton = page.getByRole("button", { name: "Bayar (payment.success)" });
+  const payButton = page.getByRole("button", { name: "Bayar", exact: true });
   await payButton.click();
   await expect(page.getByText(/"result":"processed"/)).toBeVisible();
   await payButton.click();
   await expect(page.getByText(/"result":"duplicate"/)).toBeVisible();
 
   // An expired event that arrives AFTER payment must not downgrade the status.
-  await page.getByRole("button", { name: "Kedaluwarsakan (payment.expired)" }).click();
+  await page.getByRole("button", { name: "Simulasikan kedaluwarsa" }).click();
   await expect(page.getByText(/"result":"ignored"/)).toBeVisible();
 
   await page.getByRole("link", { name: "Kembali ke portal" }).click();

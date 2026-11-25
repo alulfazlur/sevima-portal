@@ -34,8 +34,7 @@ services:
       SESSION_PASSWORD: ${SESSION_PASSWORD:?jalankan `npm run setup:env` dulu}
       HMAC_SECRET_UCD: ${HMAC_SECRET_UCD:?jalankan `npm run setup:env` dulu}
       HMAC_SECRET_ITBH: ${HMAC_SECRET_ITBH:?jalankan `npm run setup:env` dulu}
-      # Fitur demo (akun demo di halaman login, mock gateway). Matikan di lingkungan nyata.
-      SHOW_DEMO_ACCOUNTS: "true"
+      # Mock payment gateway (halaman pembayaran palsu). Matikan di lingkungan nyata.
       MOCK_GATEWAY_ENABLED: "true"
 
 volumes:

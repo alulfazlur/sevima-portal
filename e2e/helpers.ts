@@ -27,7 +27,7 @@ export const card = (page: Page, code: string) => page.locator("li", { hasText: 
 export async function payViaGateway(page: Page) {
   await page.getByRole("button", { name: /Bayar sekarang|Buat pembayaran baru/ }).click();
   await expect(page).toHaveURL(/\/mock-gateway\/pay\//);
-  await page.getByRole("button", { name: "Bayar (payment.success)" }).click();
+  await page.getByRole("button", { name: "Bayar", exact: true }).click();
   await expect(page.getByText("HTTP 200")).toBeVisible();
 }
 
