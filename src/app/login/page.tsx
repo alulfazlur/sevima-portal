@@ -1,39 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { demoFlag } from "@/lib/flags";
 import { HOME_BY_ROLE } from "@/lib/roles";
-import { LoginForm, type DemoGroup } from "./login-form";
+import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Masuk" };
-
-// Read from env at request time, not at build time.
-export const dynamic = "force-dynamic";
-
-// Must match the accounts in src/db/seed.ts.
-const DEMO: DemoGroup[] = [
-  {
-    campus: "Universitas Cendekia Nusantara (UCD)",
-    accounts: [
-      { label: "Mahasiswa", email: "mhs1@ucd.test", note: "paid" },
-      { label: "Mahasiswa", email: "mhs2@ucd.test", note: "belum bayar" },
-      { label: "Mahasiswa", email: "mhs3@ucd.test", note: "expired" },
-      { label: "Admin Keuangan", email: "keuangan@ucd.test" },
-      { label: "Admin Akademik", email: "akademik@ucd.test" },
-      { label: "Operator", email: "operator@ucd.test" },
-    ],
-  },
-  {
-    campus: "Institut Teknologi Bahari (ITBH)",
-    accounts: [
-      { label: "Mahasiswa", email: "mhs1@itbh.test", note: "paid" },
-      { label: "Mahasiswa", email: "mhs2@itbh.test", note: "belum bayar" },
-      { label: "Admin Keuangan", email: "keuangan@itbh.test" },
-      { label: "Admin Akademik", email: "akademik@itbh.test" },
-      { label: "Operator", email: "operator@itbh.test" },
-    ],
-  },
-];
 
 const STEPS = [
   { n: "01", title: "Bayar UKT", content: "Tagihan semester berjalan, dibayar lewat gateway." },
@@ -44,8 +15,6 @@ const STEPS = [
 export default async function LoginPage() {
   const user = await getCurrentUser();
   if (user) redirect(HOME_BY_ROLE[user.role]);
-
-  const showDemo = demoFlag("SHOW_DEMO_ACCOUNTS");
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
@@ -89,7 +58,7 @@ export default async function LoginPage() {
           <p className="mt-2 mb-8 text-sm text-muted-foreground">
             Gunakan akun yang diberikan kampus Anda.
           </p>
-          <LoginForm demo={showDemo ? { password: "demo12345", groups: DEMO } : undefined} />
+          <LoginForm />
         </div>
       </main>
     </div>
