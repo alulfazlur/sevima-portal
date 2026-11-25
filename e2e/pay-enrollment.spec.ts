@@ -34,6 +34,8 @@ test("full flow: unpaid → enrollment locked → pay → webhook → enrollment
     await page.getByRole("button", { name: "Bayar sekarang" }).click();
     await expect(page).toHaveURL(/\/mock-gateway\/pay\//);
     await expect(page.getByText(a.number)).toBeVisible();
+    // Open the testing options so the technical webhook result stays visible (no redirect).
+    await page.getByText("Opsi pengujian").click();
     await page.getByRole("button", { name: "Bayar", exact: true }).click();
     await expect(page.getByText("HTTP 200")).toBeVisible();
     await expect(page.getByText(/"result":"processed"/)).toBeVisible();
