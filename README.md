@@ -5,8 +5,6 @@ lewat payment gateway, notifikasi pembayaran (webhook) memperbarui status tagiha
 hanya terbuka bila UKT semester berjalan **lunas**. Banyak kampus berbagi satu database dengan isolasi data yang ditegakkan
 di tiga lapis, termasuk oleh PostgreSQL sendiri.
 
-> Project MT untuk Tes Teknis Software Engineer SEVIMA.
-
 ## Daftar isi
 
 - [Fitur](#fitur)
@@ -418,7 +416,7 @@ dan akses per peran, serta import CSV. Spec berjalan berurutan tanpa retry karen
 - [ ] Layani aplikasi lewat HTTPS dan set `COOKIE_SECURE=true`.
 - [ ] Ganti mock gateway dengan gateway sungguhan melalui antarmuka `PaymentGateway`, lalu set `MOCK_GATEWAY_ENABLED=false`.
 - [ ] Pastikan `DATABASE_URL` memakai peran `portal_app` dan database tidak dapat diakses publik.
-- [ ] Jangan menjalankan data demo: `Dockerfile` bawaan menjalankan `db:migrate && db:seed` saat start agar mudah dinilai. Untuk produksi, ganti
+- [ ] Jangan menjalankan data demo: `Dockerfile` bawaan menjalankan `db:migrate && db:seed` saat start agar mudah dicoba. Untuk produksi, ganti
   perintah start menjadi `npm run db:migrate && npm run start` dan buat kampus lewat `campus:add`.
 - [ ] Atur cadangan database dan uji pemulihannya; tambahkan rate limiting di lapisan proxy (belum ada di aplikasi).
 
