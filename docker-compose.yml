@@ -37,7 +37,7 @@ services:
       # Mock payment gateway (halaman pembayaran palsu). Matikan di lingkungan nyata.
       MOCK_GATEWAY_ENABLED: "true"
       # Alat pengujian di halaman mock gateway (opsi kedaluwarsa, event_id tetap). Mati secara bawaan.
-      SHOW_TEST_TOOLS: ${SHOW_TEST_TOOLS:-false}
+      SHOW_TEST_TOOLS: ${SHOW_TEST_TOOLS:-true}
 
 volumes:
   pgdata:
