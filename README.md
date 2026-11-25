@@ -49,8 +49,7 @@ sehingga aplikasi tetap bisa dicoba dengan mock gateway bawaan.
 
 ## Akun demo
 
-Kata sandi semua akun: `demo12345`. Halaman login menampilkan tombol isi-otomatis (aktif di development, atau
-bila `SHOW_DEMO_ACCOUNTS=true`).
+Kata sandi semua akun: `demo12345`. Daftar lengkap juga ada di [`akun-demo.txt`](akun-demo.txt).
 
 | Institusi | Role | Email | Keterangan |
 |---|---|---|---|
@@ -97,8 +96,8 @@ bergantung pada interface `PaymentGateway` (`src/server/gateway.ts`). Aktif di d
 **Memulai pembayaran:** tombol *Bayar sekarang* membuat charge dan mengarahkan ke halaman mock gateway.
 
 **Memicu webhook** (tiga cara):
-- Tombol di halaman mock gateway: **Bayar** (`payment.success`) atau **Kedaluwarsakan** (`payment.expired`).
-  Centang *event_id tetap* lalu klik dua kali untuk melihat respons `duplikat`.
+- Tombol di halaman mock gateway: **Bayar** (`payment.success`) atau **Simulasikan kedaluwarsa** (`payment.expired`).
+  Buka *Opsi pengujian*, centang *event_id tetap*, lalu klik **Bayar** dua kali untuk melihat respons `duplicate`.
 - CLI:
   ```bash
   npm run gateway:send -- --institution UCD --invoice UKT-2026-0002 --event payment.success

@@ -19,27 +19,30 @@ export function Simulator({ reference }: { reference: string }) {
       <div className="grid gap-3">
         <Button className="h-12" disabled={pending} onClick={() => send("payment.success")}>
           {pending && <Loader2 className="animate-spin" aria-hidden />}
-          Bayar (payment.success)
+          Bayar
         </Button>
         <Button variant="outline" className="h-12" disabled={pending} onClick={() => send("payment.expired")}>
-          Kedaluwarsakan (payment.expired)
+          Simulasikan kedaluwarsa
         </Button>
       </div>
 
-      <label className="flex items-start gap-3 text-sm">
-        <input
-          type="checkbox"
-          checked={fixedId}
-          onChange={(e) => setFixedId(e.target.checked)}
-          className="mt-0.5 size-4 accent-[var(--primary)]"
-        />
-        <span>
-          Pakai <code className="font-mono text-xs">event_id</code> tetap
-          <span className="block text-muted-foreground">
-            Kirim dua kali untuk menguji idempotensi: pengiriman kedua dibalas &quot;duplikat&quot;.
+      <details className="text-sm">
+        <summary className="cursor-pointer text-muted-foreground">Opsi pengujian</summary>
+        <label className="mt-3 flex items-start gap-3">
+          <input
+            type="checkbox"
+            checked={fixedId}
+            onChange={(e) => setFixedId(e.target.checked)}
+            className="mt-0.5 size-4 accent-[var(--primary)]"
+          />
+          <span>
+            Pakai <code className="font-mono text-xs">event_id</code> tetap
+            <span className="block text-muted-foreground">
+              Kirim dua kali untuk menguji idempotensi: pengiriman kedua dibalas &quot;duplikat&quot;.
+            </span>
           </span>
-        </span>
-      </label>
+        </label>
+      </details>
 
       {result && (
         <div role="status" className="space-y-3 rounded-lg border bg-card p-4 text-sm">
