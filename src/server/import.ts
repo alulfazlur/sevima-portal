@@ -45,6 +45,16 @@ const ALIAS: Record<string, keyof z.input<typeof rowSchema>> = {
   tuition: "tuition",
 };
 
+// User-facing names of the row fields (the CSV headers an operator knows), used in failure reasons.
+const FIELD_LABEL: Record<keyof z.input<typeof rowSchema>, string> = {
+  studentNumber: "nim",
+  name: "nama",
+  email: "email",
+  studyProgram: "prodi",
+  cohortYear: "angkatan",
+  tuition: "ukt",
+};
+
 const normalizeHeader = (h: string) => h.replace(/^﻿/, "").trim().toLowerCase().replace(/[\s-]+/g, "_");
 
 export type RawRow = { line: number; data: Record<string, string> };
@@ -110,7 +120,14 @@ export async function importStudents(ctx: Ctx, rows: RawRow[]): Promise<ImportRe
       failed.push({
         line,
         studentNumber: (mapped.studentNumber ?? "").slice(0, 20),
-        message: [...new Set(parsed.error.issues.map((i) => `${String(i.path[0])}: ${i.message}`))],
+        message: [
+          ...new Set(
+            parsed.error.issues.map((i) => {
+              const field = String(i.path[0]);
+              return `${FIELD_LABEL[field as keyof typeof FIELD_LABEL] ?? field}: ${i.message}`;
+            }),
+          ),
+        ],
       });
     } else valid.push({ line, v: parsed.data });
   }

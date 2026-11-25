@@ -40,9 +40,9 @@ describe("student import: per-row validation", () => {
     expect(result.succeeded).toBe(1);
     expect(result.failed.map((g) => g.line)).toEqual([3, 4, 5, 6]); // header = line 1
     expect(result.failed.find((g) => g.line === 3)?.message.join()).toMatch(/email/i);
-    expect(result.failed.find((g) => g.line === 4)?.message.join()).toMatch(/nama/i);
-    expect(result.failed.find((g) => g.line === 5)?.message.join()).toMatch(/angkatan/i);
-    expect(result.failed.find((g) => g.line === 6)?.message.join()).toMatch(/ukt/i);
+    expect(result.failed.find((g) => g.line === 4)?.message.join()).toMatch(/^nama: /);
+    expect(result.failed.find((g) => g.line === 5)?.message.join()).toMatch(/^angkatan: /);
+    expect(result.failed.find((g) => g.line === 6)?.message.join()).toMatch(/^ukt: /);
     expect(await dbAdmin.select().from(students)).toHaveLength(1);
   });
 
