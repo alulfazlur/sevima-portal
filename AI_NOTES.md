@@ -10,7 +10,7 @@ AI menjadi pengeksekusi; arah dan keputusannya saya diskusikan dan putuskan bers
   sebelum ada kode. Pemilihan Next.js dan shadcn/ui adalah keputusan saya.
 - **Implementasi**: skema Drizzle dan migrasi, service bisnis (`src/server/*`), route handler, halaman UI,
   seed, Docker Compose, Row-Level Security, import CSV, API mitra, dan perintah `campus:add` untuk menambah kampus.
-- **Test**: seluruh 106 test unit dan 10 skenario e2e ditulis bersama AI. Untuk memastikan test benar-benar
+- **Test**: seluruh 115 test unit dan 10 skenario e2e ditulis bersama AI. Untuk memastikan test benar-benar
   menjaga aturan, aturan inti dirusak sementara (mematikan syarat lunas, guard kuota, idempotensi) dan terbukti
   ada test yang gagal (6, 2, dan 5 test), lalu kode dipulihkan.
 - **Dokumen**: README, CLAUDE.md, DECISIONS.md, dan draf awal dokumen ini.
