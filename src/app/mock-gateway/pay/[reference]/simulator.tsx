@@ -7,7 +7,7 @@ import { useState, useTransition } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { simulatePayment, type SimulationResult } from "./actions";
 
-export function Simulator({ reference }: { reference: string }) {
+export function Simulator({ reference, testTools }: { reference: string; testTools: boolean }) {
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [fixedId, setFixedId] = useState(false);
   const [techOpen, setTechOpen] = useState(false);
@@ -33,28 +33,35 @@ export function Simulator({ reference }: { reference: string }) {
           {pending && <Loader2 className="animate-spin" aria-hidden />}
           Bayar
         </Button>
-        <Button variant="outline" className="h-12" disabled={pending} onClick={() => send("payment.expired")}>
-          Simulasikan kedaluwarsa
-        </Button>
       </div>
 
-      <details className="text-sm" onToggle={(e) => setTechOpen(e.currentTarget.open)}>
-        <summary className="cursor-pointer text-muted-foreground">Opsi pengujian</summary>
-        <label className="mt-3 flex items-start gap-3">
-          <input
-            type="checkbox"
-            checked={fixedId}
-            onChange={(e) => setFixedId(e.target.checked)}
-            className="mt-0.5 size-4 accent-[var(--primary)]"
-          />
-          <span>
-            Pakai <code className="font-mono text-xs">event_id</code> tetap
-            <span className="block text-muted-foreground">
-              Kirim dua kali untuk menguji idempotensi: pengiriman kedua dibalas &quot;duplikat&quot;.
+      {testTools && (
+        <details className="text-sm" onToggle={(e) => setTechOpen(e.currentTarget.open)}>
+          <summary className="cursor-pointer text-muted-foreground">Opsi pengujian</summary>
+          <label className="mt-3 flex items-start gap-3">
+            <input
+              type="checkbox"
+              checked={fixedId}
+              onChange={(e) => setFixedId(e.target.checked)}
+              className="mt-0.5 size-4 accent-[var(--primary)]"
+            />
+            <span>
+              Pakai <code className="font-mono text-xs">event_id</code> tetap
+              <span className="block text-muted-foreground">
+                Kirim dua kali untuk menguji idempotensi: pengiriman kedua dibalas &quot;duplikat&quot;.
+              </span>
             </span>
-          </span>
-        </label>
-      </details>
+          </label>
+          <Button
+            variant="outline"
+            className="mt-4 h-12 w-full"
+            disabled={pending}
+            onClick={() => send("payment.expired")}
+          >
+            Simulasikan kedaluwarsa
+          </Button>
+        </details>
+      )}
 
       {result && (
         <div role="status" className="space-y-3 rounded-lg border bg-card p-4 text-sm">

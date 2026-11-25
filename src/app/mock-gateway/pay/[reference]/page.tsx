@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { demoFlag } from "@/lib/flags";
+import { demoFlag, testToolsEnabled } from "@/lib/flags";
 import { formatCurrency } from "@/lib/format";
 import { decodeMockReference } from "@/server/gateway";
 import { Simulator } from "./simulator";
@@ -34,7 +34,7 @@ export default async function MockPayPage(props: PageProps<"/mock-gateway/pay/[r
         </div>
       </dl>
 
-      <Simulator reference={reference} />
+      <Simulator reference={reference} testTools={testToolsEnabled()} />
     </main>
   );
 }
