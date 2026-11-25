@@ -1,7 +1,7 @@
 "use server";
 
 import { createHash } from "node:crypto";
-import { demoFlag } from "@/lib/flags";
+import { demoFlag, testToolsEnabled } from "@/lib/flags";
 import { decodeMockReference, sendMockWebhook, type MockEvent } from "@/server/gateway";
 
 export type SimulationResult =
@@ -18,6 +18,10 @@ export async function simulatePayment(
   // Server action arguments come from the client: validate at runtime, not just via TypeScript types.
   if (event !== "payment.success" && event !== "payment.expired") {
     return { ok: false, error: "Jenis event tidak dikenal." };
+  }
+  // The "expired" simulation and the fixed event_id are testing tools: refuse them unless enabled.
+  if ((event === "payment.expired" || fixedId) && !testToolsEnabled()) {
+    return { ok: false, error: "Fitur pengujian tidak diaktifkan." };
   }
   // Signed reference: only ones created by the server pass.
   const charge = decodeMockReference(reference);
