@@ -34,18 +34,21 @@ npm run dev
 > (`students`, `invoices`, `institution_id`, dst.) dan migrasi dibuat ulang dari nol. Reset database lama dengan
 > `docker compose down -v` lalu jalankan ulang langkah di atas.
 
-### Secret HMAC dari penyelenggara tes
+### Secret HMAC
 
-Secret HMAC asli dikirim terpisah lewat email dan **tidak ada di repositori**. Isi di `.env`:
+Secret HMAC tiap institusi **tidak ada di repositori**; sesuai ketentuan tes, nilainya dikirim terpisah lewat email.
+Nilainya adalah isi `HMAC_SECRET_UCD` dan `HMAC_SECRET_ITBH` di `.env` (dibuat acak oleh `npm run setup:env`).
+
+**Untuk penilai** yang menjalankan aplikasi ini dengan secret dari email: ganti dua baris itu di `.env`
 
 ```
-HMAC_SECRET_UCD=<secret institusi UCD>
-HMAC_SECRET_ITBH=<secret institusi ITBH>
+HMAC_SECRET_UCD=<secret institusi UCD dari email>
+HMAC_SECRET_ITBH=<secret institusi ITBH dari email>
 ```
 
 lalu jalankan `npm run db:seed` (menyinkronkan secret ke tabel `institutions` tanpa menghapus data lain). Dengan
-Docker: ubah `.env` lalu `docker compose up -d --build app`. `npm run setup:env` mengisi nilai acak bila belum ada,
-sehingga aplikasi tetap bisa dicoba dengan mock gateway bawaan.
+Docker: ubah `.env` lalu `docker compose up -d --build app`. `npm run setup:env` hanya mengisi nilai yang masih
+kosong dan tidak menimpa yang sudah ada, jadi secret dari email tidak akan tertimpa.
 
 ## Akun demo
 
@@ -195,7 +198,7 @@ sekali** di terminal; yang tersimpan di database hanya hash kata sandinya. `--do
 
 - **Kode kampus** (`--code`): 2–16 karakter, huruf besar/angka, diawali huruf. Kode ini dipakai penyedia gateway di field
   `institution` pada webhook. Kode yang sudah ada ditolak, dan data kampus lama tidak disentuh.
-- **Secret HMAC:** bila env `HMAC_SECRET_<KODE>` sudah diisi (mis. secret dari penyelenggara), nilainya dipakai; jika tidak,
+- **Secret HMAC:** bila env `HMAC_SECRET_<KODE>` sudah diisi (mis. secret yang dikirim lewat email), nilainya dipakai; jika tidak,
   secret acak dibuat. Webhook asli hanya butuh secret itu tersimpan di database. Untuk memakai **mock gateway/CLI** pada kampus
   baru, tambahkan juga `HMAC_SECRET_<KODE>` ke `.env` dan ke `environment:` di `docker-compose.yml`.
 - **Mahasiswa dan kelas** tidak dibuat di sini: operator kampus mengimpor CSV, admin akademik membuat kelas.
