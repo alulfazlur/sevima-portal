@@ -6,7 +6,6 @@ test("quota 1: a stale page cannot grab a seat someone else already took (enforc
   const b = page;
   await signIn(b, "mhs4@ucd.test");
   await payViaGateway(b);
-  await b.getByRole("link", { name: "Kembali ke portal" }).click();
   await goToPage(b, "Kelas");
   await expect(card(b, "IF106").getByRole("button", { name: "Ambil" })).toBeEnabled();
 

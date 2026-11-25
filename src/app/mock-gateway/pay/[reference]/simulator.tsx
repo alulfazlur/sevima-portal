@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { simulatePayment, type SimulationResult } from "./actions";
@@ -9,10 +10,21 @@ import { simulatePayment, type SimulationResult } from "./actions";
 export function Simulator({ reference }: { reference: string }) {
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [fixedId, setFixedId] = useState(false);
+  const [techOpen, setTechOpen] = useState(false);
   const [pending, start] = useTransition();
+  const router = useRouter();
 
+  // Normal users go straight back to the portal after a successful webhook; the technical
+  // result is only shown when "Opsi pengujian" is open (or when something went wrong).
   const send = (event: "payment.success" | "payment.expired") =>
-    start(async () => setResult(await simulatePayment(reference, event, fixedId)));
+    start(async () => {
+      const res = await simulatePayment(reference, event, fixedId);
+      if (res.ok && res.httpStatus === 200 && !techOpen) {
+        router.push("/student");
+        return;
+      }
+      setResult(res);
+    });
 
   return (
     <div className="space-y-5">
@@ -26,7 +38,7 @@ export function Simulator({ reference }: { reference: string }) {
         </Button>
       </div>
 
-      <details className="text-sm">
+      <details className="text-sm" onToggle={(e) => setTechOpen(e.currentTarget.open)}>
         <summary className="cursor-pointer text-muted-foreground">Opsi pengujian</summary>
         <label className="mt-3 flex items-start gap-3">
           <input

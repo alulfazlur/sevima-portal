@@ -28,7 +28,8 @@ export async function payViaGateway(page: Page) {
   await page.getByRole("button", { name: /Bayar sekarang|Buat pembayaran baru/ }).click();
   await expect(page).toHaveURL(/\/mock-gateway\/pay\//);
   await page.getByRole("button", { name: "Bayar", exact: true }).click();
-  await expect(page.getByText("HTTP 200")).toBeVisible();
+  // Without "Opsi pengujian" open, a successful payment sends the user straight back to the portal.
+  await expect(page).toHaveURL(/\/student$/);
 }
 
 /** A second user with a separate session (browser.newContext does not inherit the project's baseURL). */

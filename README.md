@@ -97,7 +97,7 @@ bergantung pada interface `PaymentGateway` (`src/server/gateway.ts`). Aktif di d
 
 **Memicu webhook** (tiga cara):
 - Tombol di halaman mock gateway: **Bayar** (`payment.success`) atau **Simulasikan kedaluwarsa** (`payment.expired`).
-  Buka *Opsi pengujian*, centang *event_id tetap*, lalu klik **Bayar** dua kali untuk melihat respons `duplicate`.
+  Setelah klik, Anda langsung dikembalikan ke portal. Untuk melihat respons webhook dan payload-nya, buka *Opsi pengujian* sebelum klik; centang juga *event_id tetap* lalu klik **Bayar** dua kali untuk melihat respons `duplicate`.
 - CLI:
   ```bash
   npm run gateway:send -- --institution UCD --invoice UKT-2026-0002 --event payment.success
