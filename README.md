@@ -181,6 +181,26 @@ Header `X-API-Key: mk_...` juga diterima. Paginasi cursor: gunakan `next_cursor`
 Respons hanya memuat `studentNumber, name, studyProgram, cohortYear, semester, tuition{number,status}, enrollment{totalCredits,classes[]}`.
 Tidak ada email, ID internal, jumlah tagihan, atau data akun.
 
+## Menambah kampus
+
+```bash
+npm run campus:add -- --code UNX --name "Universitas X" --domain unx.ac.id
+# Docker (image perlu di-build ulang sekali agar skrip ikut): 
+docker compose exec app npm run campus:add -- --code UNX --name "Universitas X" --domain unx.ac.id
+```
+
+Perintah ini membuat kampus beserta semester berjalan (Ganjil/Genap sesuai tanggal), periode KRS 30 hari, dan tiga akun staf
+(`keuangan@`, `akademik@`, `operator@` di domain yang diberikan). **Kata sandi staf dan secret HMAC webhook hanya ditampilkan
+sekali** di terminal; yang tersimpan di database hanya hash kata sandinya. `--domain` boleh dilewati (bawaan `<kode>.test`).
+
+- **Kode kampus** (`--code`): 2–16 karakter, huruf besar/angka, diawali huruf. Kode ini dipakai penyedia gateway di field
+  `institution` pada webhook. Kode yang sudah ada ditolak, dan data kampus lama tidak disentuh.
+- **Secret HMAC:** bila env `HMAC_SECRET_<KODE>` sudah diisi (mis. secret dari penyelenggara), nilainya dipakai; jika tidak,
+  secret acak dibuat. Webhook asli hanya butuh secret itu tersimpan di database. Untuk memakai **mock gateway/CLI** pada kampus
+  baru, tambahkan juga `HMAC_SECRET_<KODE>` ke `.env` dan ke `environment:` di `docker-compose.yml`.
+- **Mahasiswa dan kelas** tidak dibuat di sini: operator kampus mengimpor CSV, admin akademik membuat kelas.
+- Belum ada fitur ganti kata sandi; catat kata sandi awal yang ditampilkan.
+
 ## Row-Level Security
 
 Isolasi antar-institusi ditegakkan di tiga lapis: filter dari `Ctx` di kode, FK komposit, dan **RLS Postgres**.
