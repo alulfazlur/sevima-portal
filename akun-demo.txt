@@ -1,0 +1,45 @@
+AKUN DEMO - Portal Akademik Terpadu (UKT + KRS)
+================================================
+
+Kata sandi semua akun : demo12345
+Alamat aplikasi       : http://localhost:3000
+
+Akun dibuat oleh `npm run db:seed` (otomatis saat `docker compose up`).
+Untuk mengembalikan ke kondisi awal: `npm run db:seed -- --reset`.
+
+
+UCD  -  Universitas Cendekia Nusantara
+--------------------------------------
+Mahasiswa
+  mhs1@ucd.test        Aulia Rahma      UKT LUNAS        -> langsung bisa isi KRS
+  mhs2@ucd.test        Budi Santoso     UKT belum bayar  -> KRS terkunci; coba bayar
+  mhs3@ucd.test        Citra Dewi       UKT kedaluwarsa  -> bisa bayar ulang
+  mhs4@ucd.test        Dimas Prakoso    UKT belum bayar
+
+Staf
+  keuangan@ucd.test    Admin Keuangan   daftar & filter tagihan kampus
+  akademik@ucd.test    Admin Akademik   kelola kelas + periode KRS
+  operator@ucd.test    Operator Kampus  import mahasiswa (CSV) + API key mitra
+
+
+ITBH  -  Institut Teknologi Bahari
+----------------------------------
+Mahasiswa
+  mhs1@itbh.test       Eka Nugraha        UKT LUNAS
+  mhs2@itbh.test       Fitri Handayani    UKT belum bayar
+  mhs3@itbh.test       Gilang Mahendra    UKT kedaluwarsa
+  mhs4@itbh.test       Hana Wijaya        UKT belum bayar
+
+Staf
+  keuangan@itbh.test   Admin Keuangan
+  akademik@itbh.test   Admin Akademik
+  operator@itbh.test   Operator Kampus
+
+
+Catatan
+-------
+- Kedua kampus sengaja memakai NIM dan nomor tagihan yang sama (2026001..2026004,
+  UKT-2026-0001..0004) untuk menunjukkan bahwa keunikan hanya berlaku di dalam satu kampus.
+- Kelas berkode *105 berkuota 2 dan *106 berkuota 1: pakai untuk mencoba "kuota penuh".
+- Akun staf hanya melihat data kampusnya sendiri.
+- Jangan pakai akun/kata sandi ini di lingkungan nyata.
